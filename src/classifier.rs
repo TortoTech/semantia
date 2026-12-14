@@ -1,0 +1,8 @@
+//! Classifiers choose their input granularity, from a single block to a chapter.
+
+pub trait Classifier {
+    type Input;
+    type Prediction;
+
+    fn classify(&self, input: &Self::Input) -> Self::Prediction;
+}

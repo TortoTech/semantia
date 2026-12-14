@@ -1,0 +1,6 @@
+[package]
+name = "semantia"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "A semantic classification and evaluation engine for digital books"

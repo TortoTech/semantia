@@ -65,7 +65,6 @@
 .legend{justify-content:center;border-top:1px solid var(--line);color:var(--muted);font-size:12px;gap:22px;padding:11px}
 .legend span:before{content:"";display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:2px solid var(--edge)}
 .legend span:nth-child(2):before{border-color:var(--amber);border-top-style:dashed}
-.legend span:last-child:before{display:none}
 #inspector{padding:20px;overflow-wrap:anywhere}
 @media(min-width:796px){#inspector{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}}
 .rule-title{gap:8px}

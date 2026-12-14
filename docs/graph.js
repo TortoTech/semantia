@@ -206,14 +206,29 @@ const H = 46;
 function layout(compact) {
   const W = compact ? 184 : 216;
   const endW = compact ? 86 : 104;
-  const graph = new dagre.graphlib.Graph().setGraph({rankdir:'TB',ranksep:46,nodesep:compact ? 24 : 204})
+  const graph = new dagre.graphlib.Graph().setGraph({rankdir:'TB',ranksep:46,nodesep:compact ? 24 : 96})
     .setDefaultEdgeLabel(() => ({}));
   for (const node of report.graph.nodes) graph.setNode(node.id, {width:W,height:H});
   for (const node of report.graph.nodes) {
     for (const dest of [node.yes, node.no]) if (dest.next) graph.setEdge(node.id,dest.next);
   }
   dagre.layout(graph);
-  const width = Math.max(compact ? 420 : 620, graph.graph().width + (compact ? 28 : 72));
+  // Dagre may flip siblings to minimize crossings. Keep the continuation
+  // directly below its test and order forks by outcome, not by return role.
+  for (const node of report.graph.nodes) {
+    const parent = graph.node(node.id);
+    const left = graph.node(node.no.next);
+    const right = graph.node(node.yes.next);
+    if (left && right) {
+      const offset = Math.abs(right.x - left.x) / 2;
+      left.x = parent.x - offset;
+      right.x = parent.x + offset;
+    } else if (left) {
+      left.x = parent.x;
+    }
+  }
+  // Reserve space on the right for the affirmative exits.
+  const width = graph.graph().width + (compact ? 28 : 200);
   // On narrow screens a fork leaves no room for a result between the lanes.
   // Give those exits an extra half rank below their test.
   const crowdedRanks = new Set();
@@ -225,7 +240,7 @@ function layout(compact) {
   }
   for (const id of graph.nodes()) {
     const point = graph.node(id);
-    point.x += (width - graph.graph().width)/2;
+    point.x += compact ? 14 : 32;
     point.y += 66 + [...crowdedRanks].filter(row => row < point.y).length * 56;
   }
   return {graph, width, W, endW, compact, height:graph.graph().height + 166 + crowdedRanks.size * 56};
@@ -281,9 +296,8 @@ function drawEdges(canvas, graph, node, c, groups) {
     }
     const horizontal = !below && !!(node.yes.next || node.no.next);
     // Single exits sit beside a test. Paired exits occupy the next rank.
-    const right = horizontal ? (x < diagram.width/2 || (x === diagram.width/2 && dest.end.role === 'heading')) : key === 'yes';
-    const sign = right ? 1 : -1;
-    const distance = horizontal ? (compact ? 160 : 230) : (compact ? 50 : 72);
+    const sign = key === 'yes' ? 1 : -1;
+    const distance = horizontal ? (compact ? 160 : 196) : (compact ? 50 : 72);
     const ex = x + sign * distance, ey = y + (horizontal ? 0 : 84);
     const start = horizontal ? [x+sign*W/2,y] : [x,y+H/2];
     const end = horizontal ? [ex-sign*endW/2,ey] : [ex,ey-16];
@@ -360,18 +374,17 @@ function drawGraph(c, selected, fresh, scroll) {
   for (const [index,node] of nodes.entries()) {
     const {x,y} = graph.node(node.id);
     const counts = stats.get(node.id);
-    const hits = counts.yes.length, total = hits + counts.no.length;
+    const total = counts.yes.length + counts.no.length;
     const step = stepOf(c,node.id);
     const label = question(node.id);
-    const detail = hits + ' / ' + total;
+    const number = numId(index);
     const next = graphLink(c,node.id);
     const group = svg('a',{href:next,class:'decision' + (total ? '':' unused') +
       (c ? (step ? ' lit':' dim'):'') + (node===selected ? ' chosen':''),
-      'data-rule':node.id,'aria-label':label+' '+detail});
-    group.append(svg('title',{},label+' · '+(step ? evidence(step) : detail)));
+      'data-rule':node.id,'aria-label':number+' '+label});
+    group.append(svg('title',{},step ? label+' · '+evidence(step) : label));
     boxAt(group,x,y,W,H,9);
-    group.append(svg('text',{x,y:y-3},label),svg('text',{x,y:y+14,class:'sub'},
-      numId(index)+'  ·  '+detail));
+    group.append(svg('text',{x,y:y-3},label),svg('text',{x,y:y+14,class:'sub'},number));
     canvas.append(group);
   }
   $('#sheet').replaceChildren(canvas);

@@ -384,10 +384,18 @@ function drawGraph(c, selected, fresh, scroll) {
       'data-rule':node.id,'aria-label':number+' '+label});
     group.append(svg('title',{},step ? label+' · '+evidence(step) : label));
     boxAt(group,x,y,W,H,9);
-    group.append(svg('text',{x,y:y-3},label),svg('text',{x,y:y+14,class:'sub'},number));
+    const line = svg('text',{x,y:y+5});
+    line.append(svg('tspan',{class:'sub'},number),svg('tspan',{dx:8},label));
+    group.append(line);
     canvas.append(group);
   }
   $('#sheet').replaceChildren(canvas);
+  for (const line of canvas.querySelectorAll('.decision text')) {
+    if (line.getComputedTextLength() > W-16) {
+      line.setAttribute('textLength',W-16);
+      line.setAttribute('lengthAdjust','spacingAndGlyphs');
+    }
+  }
   if (fresh) zoomTo(fitScale(),true);
   if (scroll) {
     focusNode(graph.node(selected.id));

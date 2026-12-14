@@ -7,7 +7,7 @@
 .path-title,.graph-heading,.toolbar,.legend,.rule-title,.related,#coverage,.outcome{display:flex;align-items:center;gap:12px}
 .path-title,.graph-heading,.related{justify-content:space-between}
 .path-title h3{margin:0}
-.path-title a,.source,.current-step a,.branch-list a{color:var(--teal);font-size:14px}
+.path-title a{color:var(--teal);font-size:14px}
 .path-title a:hover,#inspector a:hover{text-decoration:underline}
 .trace{list-style:none;margin:12px 0 0;padding:0;font-size:14px}
 .trace li{position:relative}
@@ -32,7 +32,7 @@
 .map,#inspector{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .toolbar{padding:12px 14px;border-bottom:1px solid var(--line);gap:6px}
 .toolbar button,#focus-case{border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font-size:13px;min-width:34px;height:34px;justify-content:center}
-.toolbar button:hover,.related:hover,.related:has(.active){background:var(--wash);color:var(--teal)}
+.toolbar button:hover,.related:hover,.related:has([aria-current]){background:var(--wash);color:var(--teal)}
 #focus-case{font:inherit;font-size:14px;padding:0 6px;max-width:55%;margin-right:auto;cursor:pointer}
 #smaller,#bigger{font-size:18px}
 #fit,#zoom{padding:0 10px}
@@ -70,19 +70,19 @@
 .rule-title{gap:8px}
 .rule-title h2{font-size:17px}
 .rule-title .sequence{flex-shrink:0}
-.source{font:12px var(--mono);margin:10px 0 16px}
-.current-step{background:var(--wash);padding:12px;border-radius:8px;font-size:13px;margin-bottom:16px}
-.current-step p{margin-top:6px}
-.counts{font-size:13px;color:var(--muted)}
-.branch-list{border-top:1px solid var(--line);padding-top:13px;margin-top:14px}
+.source{margin-left:auto;color:var(--muted);justify-content:center;min-width:32px;height:32px;border-radius:6px}
+.source:hover{background:var(--wash);color:var(--teal)}
+.description{font-size:14px;margin-top:8px}
+.branch-list{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
 .branch-list h3{font-weight:560}
-.branch-list h3 a{display:inline}
-.uncovered{color:var(--amber)}
-.related{padding:0 6px;border-radius:5px;gap:4px}
-.related a{color:inherit;font-size:13px;padding:6px 0}
-.related a:first-child{flex:auto}
-.related .open{color:var(--muted);padding:6px}
-.related .active{color:var(--teal);font-weight:600}
+.uncovered{color:var(--muted)}
+.related{padding:0 6px;border-radius:5px;gap:8px}
+.related a{font-size:13px;padding:6px 0;min-height:34px}
+.follow{flex:1;min-width:0}
+.case-number{flex-shrink:0;white-space:nowrap;font:12px var(--mono);color:var(--muted)}
+.related .open{display:block;color:var(--muted);font-size:12px;line-height:22px;text-align:right;min-width:36px;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.related .open:hover,.follow[aria-current] .case-number{color:var(--teal)}
+.follow[aria-current]{font-weight:600}
 @media(max-width:940px){
  .workspace{grid-template-columns:minmax(0,1fr) 248px;gap:10px}
  #inspector{padding:13px}
@@ -112,5 +112,4 @@
  .path-title a{font-size:13px}
 }
 @media(max-width:365px){nav{gap:0 3px}}
-.description{font-size:14px;margin-bottom:16px}
 #focus-case{padding-right:14px;text-overflow:ellipsis}

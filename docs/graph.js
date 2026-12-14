@@ -20,7 +20,8 @@ const num = n => Number(n.toFixed(4));
 const pct = n => num(100 * n) + '%';
 const stepOf = (c,id) => c?.trace.find(s => s.rule === id);
 const numId = n => String(n + 1).padStart(2, '0');
-const caseName = c => numId(report.cases.indexOf(c)) + ' · ' + (names[c.id] ? tr(...names[c.id]) : c.id);
+const caseLabel = c => names[c.id] ? tr(...names[c.id]) : c.id;
+const caseName = c => numId(report.cases.indexOf(c)) + ' · ' + caseLabel(c);
 
 function evidence(step) {
   const v = step.actual;
@@ -151,47 +152,54 @@ function condition(id) {
   return explanations[id] ? tr(...explanations[id]) : id;
 }
 
+// The rule description already gives the thresholds. Show only the observed values here.
+function shortEvidence(step) {
+  const v = step.actual;
+  switch (step.rule) {
+    case 'empty': return v.length + tr(' chars',' 字符');
+    case 'toc_match': return v.toc_match ? tr('Matched','匹配') : tr('Unmatched','不匹配');
+    case 'sentence_ending': return '“' + v.last + '”';
+    case 'too_long': return v.length + tr(' chars · ',' 字符 · ') + v.words + tr(' words',' 词');
+    case 'non_title_text_or_size': return (v.letters ? tr('Letters','有文字') : tr('No letters','无文字')) +
+      ' · ' + num(v.size) + '×';
+    case 'centered_bold': return (zh ? aligns[v.alignment] : v.alignment) + ' · ' + pct(v.bold);
+    case 'larger_font': return num(v.size) + '×';
+    case 'next_prose': return v.next_is_prose ? tr('Prose','正文') : tr('No prose','非正文');
+    case 'uppercase': return !v.next_is_prose ? tr('No prose','未后接正文') :
+      (v.uppercase ? tr('Uppercase','全大写') : tr('Not uppercase','非全大写'));
+    default: return evidence(step);
+  }
+}
+
 function inspector(node, c, groups) {
   const box = $('#inspector');
   box.replaceChildren();
   const idx = report.graph.nodes.indexOf(node);
   const title = el('div','rule-title');
-  title.append(el('span','sequence',numId(idx)),el('h2','',question(node.id)));
-  const source = el('a','source',node.id + ' ↗');
+  const source = el('a','source');
+  source.append(icon('code'));
   source.href = repo + '/blob/' + (report.commit || 'main') + '/src/classifier/heading/graph.rs#L' + node.line;
   source.target = '_blank';
   source.rel = 'noopener';
   source.title = tr('View Rust implementation','查看 Rust 实现');
-  box.append(title,source,el('p','description',condition(node.id)));
-  if (c) {
-    const spot = el('div','current-step');
-    const link = el('a','',caseName(c) + ' ↗');
-    link.href = '#' + c.id;
-    const step = stepOf(c,node.id);
-    spot.append(link,el('p','',step ? yes(step.matched) + ' · ' + evidence(step)
-      : tr('This case skipped this rule.','该案例未执行此规则。')));
-    box.append(spot);
-  }
-  const total = groups.yes.length + groups.no.length;
-  box.append(el('p','counts',tr('Evaluated ', '执行 ') + total +
-    tr(' · Skipped ', ' · 未执行 ') + (report.cases.length - total)));
+  source.setAttribute('aria-label',source.title);
+  title.append(el('span','sequence',numId(idx)),el('h2','',question(node.id)),source);
+  box.append(title,el('p','description',condition(node.id)));
   for (const key of ['yes','no']) {
     const side = el('section','branch-list');
-    const dest = node[key];
-    const target = dest.next ? el('a','',question(dest.next)) : el('span','',role(dest.end.role));
-    if (dest.next) target.href = graphLink(c,dest.next);
-    const head = el('h3');
-    head.append(yes(key === 'yes') + ' · ' + groups[key].length + ' → ',target);
-    side.append(head);
-    if (!groups[key].length) side.append(el('small','uncovered',tr('No example took this branch','暂无案例覆盖此分支')));
+    side.append(el('h3','',yes(key === 'yes')));
+    if (!groups[key].length) side.append(el('small','uncovered',tr('No cases','暂无案例')));
     for (const row of groups[key]) {
+      const step = stepOf(row,node.id);
       const line = el('div','related');
-      const follow = el('a',row === c ? 'active':'',caseName(row));
+      const follow = el('a','follow');
+      follow.append(el('span','case-number',numId(report.cases.indexOf(row))),el('span','',caseLabel(row)));
       follow.href = graphLink(row,node.id);
-      follow.title = evidence(stepOf(row,node.id));
-      const open = el('a','open','↗');
+      follow.title = tr('Follow case path','查看案例路径');
+      if (row === c) follow.setAttribute('aria-current','true');
+      const open = el('a','open',shortEvidence(step));
       open.href = '#' + row.id;
-      open.title = tr('Open case ','打开案例 ') + caseName(row);
+      open.title = tr('Open case ','打开案例 ') + caseName(row) + ' · ' + evidence(step);
       open.setAttribute('aria-label',open.title);
       line.append(follow,open);
       side.append(line);

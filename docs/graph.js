@@ -300,11 +300,16 @@ let scale = 1;
 let diagram;
 let drag;
 const viewport = () => $('.viewport');
+const fitScale = () => Math.min(1,viewport().offsetWidth/diagram.width);
 function zoomTo(value, reset=false) {
   const pane = viewport();
   const x = pane.clientWidth >= diagram.width*scale ? diagram.width/2 : (pane.scrollLeft+pane.clientWidth/2)/scale;
   const y = (pane.scrollTop+pane.clientHeight/2)/scale;
   scale = Math.min(2, Math.max(0.25,value));
+  // Let the page fit every rank. Only manual magnification needs a pan area.
+  const fit = fitScale();
+  pane.classList.toggle('zoomed',scale > fit);
+  pane.style.maxHeight = scale > fit ? Math.ceil(diagram.height*fit) + 'px' : '';
   const sheet = $('#sheet');
   sheet.style.width = diagram.width*scale + 'px';
   sheet.style.height = diagram.height*scale + 'px';
@@ -336,7 +341,7 @@ function drawGraph(c, selected, fresh, scroll) {
   const stats = statistics();
   coverage(stats);
   inspector(selected,c,stats.get(selected.id));
-  const compact = pane.clientWidth < 555;
+  const compact = pane.offsetWidth < 555;
   if (diagram?.compact !== compact) {
     diagram = layout(compact);
     fresh = true;
@@ -370,8 +375,11 @@ function drawGraph(c, selected, fresh, scroll) {
     canvas.append(group);
   }
   $('#sheet').replaceChildren(canvas);
-  if (fresh) zoomTo(Math.min(1,pane.clientWidth/width),true);
-  if (scroll) focusNode(graph.node(selected.id));
+  if (fresh) zoomTo(fitScale(),true);
+  if (scroll) {
+    focusNode(graph.node(selected.id));
+    canvas.querySelector('.chosen').scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   if (scroll && document.activeElement === document.body && !fresh) {
     canvas.querySelector('.chosen')?.focus({preventScroll:true});
   }
@@ -385,19 +393,19 @@ function initGraphControls() {
   const pane = viewport();
   let lastWidth = 0;
   new ResizeObserver(() => {
-    if (!diagram || !pane.clientWidth || pane.clientWidth === lastWidth) return;
-    lastWidth = pane.clientWidth;
+    if (!diagram || !pane.offsetWidth || pane.offsetWidth === lastWidth) return;
+    lastWidth = pane.offsetWidth;
     navigate(false);
-    zoomTo(Math.min(1,pane.clientWidth/diagram.width),true);
+    zoomTo(fitScale(),true);
     const active = document.querySelector('.chosen');
     if (active) focusNode(diagram.graph.node(active.dataset.rule));
   }).observe(pane);
   $('#smaller').onclick = () => zoomTo(scale/1.2);
   $('#bigger').onclick = () => zoomTo(scale*1.2);
   $('#zoom').onclick = () => zoomTo(1);
-  $('#fit').onclick = () => zoomTo(Math.min(pane.clientWidth/diagram.width,pane.clientHeight/diagram.height),true);
+  $('#fit').onclick = () => zoomTo(fitScale(),true);
   pane.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('a')) return;
+    if (!pane.classList.contains('zoomed') || e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('a')) return;
     if (e.target === pane && e.offsetX >= pane.clientWidth) return;
     drag = {x:e.clientX,y:e.clientY,left:pane.scrollLeft,top:pane.scrollTop};
     pane.setPointerCapture(e.pointerId);

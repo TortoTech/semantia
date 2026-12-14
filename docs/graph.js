@@ -271,7 +271,7 @@ function drawEdges(canvas, graph, node, c, groups) {
     const dest = node[key];
     const taken = step && step.matched === (key === 'yes');
     const count = groups[key].length;
-    const label = yes(key === 'yes') + ' ' + count;
+    const label = yes(key === 'yes');
     const style = (count ? '' : 'unused ') + (c ? (taken ? 'lit':'dim') : '');
     if (dest.next) {
       const to = graph.node(dest.next);
@@ -366,7 +366,7 @@ function drawGraph(c, selected, fresh, scroll) {
     group.append(svg('title',{},label+' · '+(step ? evidence(step) : detail)));
     boxAt(group,x,y,W,H,9);
     group.append(svg('text',{x,y:y-3},label),svg('text',{x,y:y+14,class:'sub'},
-      numId(index)+'  ·  '+detail + (step ? '  ·  '+yes(step.matched):'')));
+      numId(index)+'  ·  '+detail));
     canvas.append(group);
   }
   $('#sheet').replaceChildren(canvas);

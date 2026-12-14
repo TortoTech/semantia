@@ -4,3 +4,10 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
 description = "A semantic classification and evaluation engine for digital books"
+repository = "https://github.com/TortoTech/semantia"
+homepage = "https://tortotech.github.io/semantia/"
+exclude = ["/test-data/", "/docs/", "*.epub", "*.pdf"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

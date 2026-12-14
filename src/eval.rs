@@ -2,6 +2,8 @@
 
 use crate::Classifier;
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Case<I, P> {
     pub id: String,
     pub input: I,
@@ -19,6 +21,31 @@ pub struct Report<P> {
     pub mismatches: Vec<Mismatch<P>>,
 }
 
+impl<P> Default for Report<P> {
+    fn default() -> Self {
+        Self {
+            total: 0,
+            mismatches: Vec::new(),
+        }
+    }
+}
+
+impl<P: PartialEq> Report<P> {
+    /// Record a prediction, returning whether it matched the expected value.
+    pub fn record(&mut self, id: String, expected: P, actual: P) -> bool {
+        self.total += 1;
+        if actual == expected {
+            return true;
+        }
+        self.mismatches.push(Mismatch {
+            id,
+            expected,
+            actual,
+        });
+        false
+    }
+}
+
 /// Consume cases one at a time and retain only the differences.
 pub fn evaluate<C: Classifier>(
     classifier: &C,
@@ -27,25 +54,14 @@ pub fn evaluate<C: Classifier>(
 where
     C::Prediction: PartialEq,
 {
-    let mut report = Report {
-        total: 0,
-        mismatches: Vec::new(),
-    };
+    let mut report = Report::default();
     for Case {
         id,
         input,
         expected,
     } in cases
     {
-        report.total += 1;
-        let actual = classifier.classify(&input);
-        if actual != expected {
-            report.mismatches.push(Mismatch {
-                id,
-                expected,
-                actual,
-            });
-        }
+        report.record(id, expected, classifier.classify(&input));
     }
     report
 }

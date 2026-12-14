@@ -1,0 +1,106 @@
+[
+  {
+    "id": "example-001",
+    "input": {
+      "tag": "h1",
+      "text": "Exploring the coast",
+      "bold_ratio": 0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "next_is_prose": false
+    },
+    "expected": "heading"
+  },
+  {
+    "id": "example-002",
+    "input": {
+      "tag": "h3",
+      "text": "Low tide",
+      "bold_ratio": 0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "next_is_prose": true
+    },
+    "expected": "heading"
+  },
+  {
+    "id": "example-003",
+    "input": {
+      "tag": "p",
+      "text": "海岸与潮汐",
+      "bold_ratio": 0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": true,
+      "next_is_prose": true
+    },
+    "expected": "heading"
+  },
+  {
+    "id": "example-004",
+    "input": {
+      "tag": "p",
+      "text": "Sand and stone",
+      "bold_ratio": 1,
+      "font_size_ratio": 1.25,
+      "alignment": "center",
+      "toc_match": false,
+      "next_is_prose": false
+    },
+    "expected": "heading"
+  },
+  {
+    "id": "example-005",
+    "input": {
+      "tag": "p",
+      "text": "READING A TIDE CHART",
+      "bold_ratio": 0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "next_is_prose": true
+    },
+    "expected": "heading"
+  },
+  {
+    "id": "example-006",
+    "input": {
+      "tag": "p",
+      "text": "We found a shallow pool just beyond the ridge.",
+      "bold_ratio": 0,
+      "font_size_ratio": 1,
+      "alignment": "justify",
+      "toc_match": false,
+      "next_is_prose": true
+    },
+    "expected": "paragraph"
+  },
+  {
+    "id": "example-007",
+    "input": {
+      "tag": "p",
+      "text": "Carry enough water for the entire trip.",
+      "bold_ratio": 1,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "next_is_prose": true
+    },
+    "expected": "paragraph"
+  },
+  {
+    "id": "example-008",
+    "input": {
+      "tag": "p",
+      "text": "图 2-1 岩石海岸",
+      "bold_ratio": 1,
+      "font_size_ratio": 1.2,
+      "alignment": "center",
+      "toc_match": false,
+      "next_is_prose": true
+    },
+    "expected": "paragraph"
+  }
+]

@@ -40,9 +40,11 @@ fn empty_input_has_no_results() {
 
 #[test]
 fn bundled_examples_pass() {
-    let status = std::process::Command::new(env!("CARGO_BIN_EXE_semantia"))
-        .arg("eval")
-        .status()
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_semantia"))
+        .args(["eval", "--examples"])
+        .output()
         .unwrap();
-    assert!(status.success());
+    let stdout = String::from_utf8(result.stdout).unwrap();
+    assert!(result.status.success(), "{stdout}");
+    assert!(stdout.contains("Passed 8/8"));
 }

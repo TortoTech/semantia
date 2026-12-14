@@ -80,3 +80,23 @@ Open [the preview](http://127.0.0.1:8000/). The generator reads only the
 bundled public fixtures, even when local samples exist. GitHub Actions
 publishes the report from `main` and runs regression tests in a separate job.
 A changed prediction appears on the page even if it fails the test.
+
+## [Decision graph](https://tortotech.github.io/semantia/#rules)
+
+Choose a case to highlight the path it took. Select a node for its condition,
+Rust source, execution counts and cases on each branch. From the cases view,
+expand a decision path to inspect observations and thresholds in order.
+[Example 004](https://tortotech.github.io/semantia/#rules/example-004/larger_font)
+shows the font size check.
+
+The graph in `src/classifier/heading/graph.rs` drives classification and
+report generation. `HeadingClassifier.trace(&block)` returns the decision
+and the steps actually evaluated. Normal classification and `explain` skip
+trace collection. A false condition can be part of a correct prediction.
+An early return leaves subsequent steps unvisited.
+
+Node coverage counts visited conditions. Branch coverage counts the distinct
+yes and no outcomes taken across the public examples, with two possible
+outcomes per condition. Neither measure includes private cases or unit tests.
+The site uses a local copy of Dagre 1.1.5 for layout. Its license and the
+Graphlib license are included in `docs/vendor/LICENSE.txt`.

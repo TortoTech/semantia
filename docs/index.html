@@ -8,6 +8,9 @@
 <title>Semantia · Heading classification</title>
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./graph.css">
+<script defer src="./vendor/dagre.min.js"></script>
+<script defer src="./graph.js"></script>
 <script defer src="./app.js"></script>
 </head>
 <body>
@@ -23,6 +26,10 @@
 </svg>
 <header><nav class="wrap">
  <a href="./" class="brand"><img src="./mark.svg" alt="" width="31" height="31">Semantia</a><span id="version"></span>
+ <div id="views">
+  <a href="#examples" data-en="Cases" data-zh="案例"></a>
+  <a href="#rules" data-en="Decision graph" data-zh="决策图"></a>
+ </div>
  <button id="compare"><svg><use href="#book"/></svg><span data-en="Torto check" data-zh="Torto 对照"></span></button>
  <button id="lang"></button>
  <button id="theme"><svg><use href="#moon"/></svg></button>
@@ -31,6 +38,7 @@
  </a>
 </nav></header>
 <main class="wrap">
+ <div id="examples">
  <section class="intro">
   <div>
    <h1 data-en="Heading classification" data-zh="标题识别评测"></h1>
@@ -43,8 +51,36 @@
   <div id="filters" role="group"></div>
   <label><svg><use href="#search"/></svg><input type="search" id="query" autocomplete="off"></label>
  </section>
- <div id="status" role="status"></div>
  <div id="cases"></div>
+ </div>
+ <div id="status" role="status"></div>
+ <section id="rules" hidden>
+  <div class="graph-heading">
+   <div><h1 data-en="Heading decisions" data-zh="标题决策图"></h1>
+   <p data-en="Select a rule to inspect its branches, or follow one example." data-zh="点击规则查看各分支的案例，也可以选择单个案例查看执行路径。"></p></div>
+   <div id="coverage"></div>
+  </div>
+  <div class="workspace">
+   <div class="map">
+    <div class="toolbar">
+     <select id="focus-case"></select>
+     <button id="smaller">−</button>
+     <button id="zoom"></button>
+     <button id="bigger">+</button>
+     <button id="fit" data-en="Fit" data-zh="全图"></button>
+    </div>
+    <div class="viewport" tabindex="0">
+     <div id="sheet"></div>
+    </div>
+    <div class="legend">
+     <span data-en="Taken" data-zh="已执行"></span>
+     <span data-en="Uncovered" data-zh="未覆盖"></span>
+     <span data-en="Yes / visits" data-zh="成立次数 / 执行次数"></span>
+    </div>
+   </div>
+   <aside id="inspector"></aside>
+  </div>
+ </section>
  <noscript>Enable JavaScript to inspect examples, or <a href="./generated/results.json">open the JSON report</a>.</noscript>
 </main>
 <footer class="wrap"><a href="https://github.com/TortoTech">TortoTech</a><a href="./generated/results.json" data-en="Report JSON ↗" data-zh="评测数据 JSON ↗"></a><a href="https://github.com/TortoTech/semantia/blob/main/src/classifier/heading.rs" data-en="Rust source ↗" data-zh="分类器源码 ↗"></a></footer>

@@ -94,13 +94,13 @@ function details(label) {
 }
 function explanation(c) {
   const data = c.input;
-  const info = details(tr('Input & matched rules','输入与命中规则'));
+  const info = details(tr('Input & decision path','输入与决策过程'));
   const grid = el('div','facts');
   const left = el('div');
   const dl = el('dl');
   const features = [
     [tr('HTML tag','原始标签'), '<' + data.tag + '>'],
-    [tr('Relative font size','相对字号'), data.font_size_ratio + '×'],
+    [tr('Relative font size','相对字号'), num(data.font_size_ratio) + '×'],
     [tr('Bold text','加粗比例'), Math.round(data.bold_ratio * 100) + '%'],
     [tr('Alignment','对齐方式'), zh ? aligns[data.alignment] : data.alignment],
     [tr('TOC match','目录匹配'), yes(data.toc_match)],
@@ -118,7 +118,7 @@ function explanation(c) {
   grid.append(left,rules);
   const raw = details(tr('View JSON','查看 JSON'));
   raw.append(el('pre','',JSON.stringify(c, null, 2)));
-  info.append(grid, raw);
+  info.append(grid, pathList(c), raw);
   return info;
 }
 function card(c, index) {
@@ -230,6 +230,7 @@ function render() {
   $('#cases').replaceChildren(...report.cases.map(card));
   document.querySelectorAll('#cases details').forEach((d,i)=>d.open=!!open[i]);
   updateVisible();
+  navigate(false);
 }
 
 $('#compare').onclick = () => $('dialog').showModal();
@@ -240,14 +241,16 @@ $('#theme').onclick = () => {
 theme.addEventListener('change',setTheme);
 $('#lang').onclick = () => {zh=!zh; localStorage.setItem('language',zh?'zh':'en'); render();};
 $('#query').oninput = updateVisible;
+initGraphControls();
 render();
+window.addEventListener('hashchange', () => navigate(true));
 fetch('./generated/results.json').then(r => {
   if (!r.ok) throw Error(r.status);
   return r.json();
 }).then(data => {
   report = data;
   render();
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  if (location.hash) navigate(true);
 }).catch(() => {
   $('#status').textContent = tr('Could not load the report. Refresh to retry.','报告加载失败，请刷新重试。');
 });

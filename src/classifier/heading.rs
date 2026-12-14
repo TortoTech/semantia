@@ -12,7 +12,7 @@ pub enum Role {
     Paragraph,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Decision {
     pub role: Role,
     pub rules: &'static [&'static str],
@@ -29,54 +29,19 @@ impl Classifier for HeadingClassifier {
     }
 }
 
+mod graph;
+pub use graph::{ENTRY, LIMITS, Limits, NODES, Node, Rule, Step, Target};
+
 impl HeadingClassifier {
     pub fn explain(&self, block: &Block) -> Decision {
-        let heading = |rules| Decision {
-            role: Role::Heading,
-            rules,
-        };
-        let paragraph = |rules| Decision {
-            role: Role::Paragraph,
-            rules,
-        };
-        let text = block.text.trim();
-        if text.is_empty() {
-            return paragraph(&["empty"]);
-        }
-        if block.tag != Tag::P {
-            return heading(&["native_heading"]);
-        }
-        if block.toc_match {
-            return heading(&["toc_match"]);
-        }
-        if caption_or_credit(text) {
-            return paragraph(&["caption_or_credit"]);
-        }
-        if text.ends_with(['.', '。', '．', '!', '！', ';', '；', '…']) {
-            return paragraph(&["sentence_ending"]);
-        }
-        let has_han = text.chars().any(|c| matches!(c, '\u{3400}'..='\u{9fff}'));
-        let max_length = if has_han { 48 } else { 120 };
-        let length = text.chars().filter(|c| !c.is_whitespace()).count();
-        if length > max_length || text.split_whitespace().count() > 20 {
-            return paragraph(&["too_long"]);
-        }
-        if !text.chars().any(char::is_alphabetic) || block.font_size_ratio < 0.9 {
-            return paragraph(&["non_title_text_or_size"]);
-        }
-        let centered = block.alignment == Alignment::Center;
-        if centered && block.bold_ratio >= 0.9 {
-            if block.font_size_ratio >= 1.1 {
-                return heading(&["short_text", "bold", "centered", "larger_font"]);
-            }
-            if block.next_is_prose {
-                return heading(&["short_text", "bold", "centered", "next_prose"]);
-            }
-        }
-        if block.next_is_prose && uppercase_label(text) {
-            return heading(&["short_text", "uppercase", "next_prose"]);
-        }
-        paragraph(&["insufficient_evidence"])
+        graph::walk(block, None)
+    }
+
+    /// Collect only the conditions actually visited, in execution order.
+    pub fn trace(&self, block: &Block) -> (Decision, Vec<Step>) {
+        let mut steps = Vec::new();
+        let outcome = graph::walk(block, Some(&mut steps));
+        (outcome, steps)
     }
 }
 

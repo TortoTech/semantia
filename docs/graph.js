@@ -1,0 +1,415 @@
+'use strict';
+
+// Labels are translations. Nodes, transitions, evidence and outcomes come from Rust.
+const questions = {
+  empty: ['Empty text?', '文本为空？'],
+  native_heading: ['Native heading?', '原生标题？'],
+  toc_match: ['TOC match?', '目录匹配？'],
+  caption_or_credit: ['Caption or credit?', '题注或来源？'],
+  sentence_ending: ['Sentence ending?', '句末标点？'],
+  too_long: ['Too long?', '超出长度限制？'],
+  non_title_text_or_size: ['No letters or small type?', '缺少文字或字号过小？'],
+  centered_bold: ['Centered and bold?', '居中且加粗？'],
+  larger_font: ['Large enough?', '字号足够大？'],
+  next_prose: ['Prose follows?', '后接正文？'],
+  uppercase: ['Prose + uppercase?', '后接正文且全大写？']
+};
+
+const question = id => questions[id] ? tr(...questions[id]) : id;
+const num = n => Number(n.toFixed(4));
+const pct = n => num(100 * n) + '%';
+const stepOf = (c,id) => c?.trace.find(s => s.rule === id);
+const numId = n => String(n + 1).padStart(2, '0');
+const caseName = c => numId(report.cases.indexOf(c)) + ' · ' + (names[c.id] ? tr(...names[c.id]) : c.id);
+
+function evidence(step) {
+  const v = step.actual;
+  switch (step.rule) {
+    case 'empty': return v.length + tr(' characters',' 个字符');
+    case 'native_heading': return '<' + v.tag + '>';
+    case 'toc_match': return tr('TOC match ', '目录匹配 ') + yes(v.toc_match);
+    case 'caption_or_credit': return '“' + v.prefix + '”';
+    case 'sentence_ending': return tr('Last character ', '末尾字符 ') + '“' + v.last + '”';
+    case 'too_long': return tr('Characters ', '字符 ') + v.length + ' / ' + v.max_length +
+      tr(' · Words ', ' · 词数 ') + v.words + ' / ' + v.max_words;
+    case 'non_title_text_or_size': return tr('Letters ', '含文字 ') + yes(v.letters) + ' · ' +
+      num(v.size) + tr('× · Minimum ', '× · 下限 ') + num(v.min_size) + '×';
+    case 'centered_bold': return (zh ? aligns[v.alignment] : v.alignment) + ' · ' +
+      pct(v.bold) + tr(' bold · Minimum ', ' 加粗 · 下限 ') + pct(v.min_bold);
+    case 'larger_font': return num(v.size) + tr('× · Minimum ', '× · 下限 ') + num(v.min_size) + '×';
+    case 'next_prose': return tr('Following prose ', '后接正文 ') + yes(v.next_is_prose);
+    case 'uppercase': return tr('Following prose ', '后接正文 ') + yes(v.next_is_prose) +
+      tr(' · Uppercase ', ' · 全大写 ') + (v.uppercase === null ? tr('skipped','未执行') : yes(v.uppercase));
+    default: return JSON.stringify(v);
+  }
+}
+
+function graphLink(c, id) {
+  return '#rules/' + (c?.id || 'all') + '/' + id;
+}
+
+function pathList(c) {
+  const box = el('section','path-box');
+  const title = el('div','path-title');
+  const link = el('a','',tr('View on graph ↗','在决策图中查看 ↗'));
+  link.href = graphLink(c, c.trace.at(-1).rule);
+  title.append(el('h3','',tr('Decision path','执行路径')),link);
+  const list = el('ol','trace');
+  for (const [i,step] of c.trace.entries()) {
+    const item = el('li');
+    const row = el('a');
+    row.href = graphLink(c,step.rule);
+    row.append(el('span','sequence',numId(i)), el('span','',question(step.rule)),
+      el('span','observation',evidence(step)),el('b', step.matched ? 'yes':'no',yes(step.matched)));
+    item.append(row);
+    list.append(item);
+  }
+  const outcome = el('li','outcome ' + (c.expected === c.actual ? 'right':'wrong'));
+  outcome.append(icon(c.expected === c.actual ? 'check':'cross'), tr('Return ', '返回') + role(c.actual));
+  list.append(outcome);
+  box.append(title,list);
+  return box;
+}
+
+function navigate(scroll) {
+  if (!report) return;
+  const [view, caseId, nodeId] = location.hash.slice(1).split('/');
+  const graphMode = view === 'rules';
+  const wasGraph = !$('#rules').hidden;
+  $('#examples').hidden = graphMode;
+  $('#rules').hidden = !graphMode;
+  $('#status').hidden = graphMode;
+  for (const link of $('#views').children) {
+    if (link.hash === (graphMode ? '#rules' : '#examples')) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  document.title = 'Semantia · ' + $(graphMode ? '#rules h1' : '.intro h1').textContent;
+  if (graphMode) {
+    const c = report.cases.find(row => row.id === caseId);
+    const node = report.graph.nodes.find(n => n.id === nodeId) ||
+      report.graph.nodes.find(n => n.id === report.graph.entry);
+    if (!wasGraph && scroll) window.scrollTo(0,0);
+    drawGraph(c,node,!wasGraph,scroll);
+    return;
+  }
+  if (!scroll) return;
+  const example = report.cases.find(c => c.id === view);
+  if (!example) { window.scrollTo(0,0); return; }
+  const article = document.getElementById(view);
+  if (article.hidden) {
+    filter='all';
+    $('#query').value='';
+    updateVisible();
+  }
+  if (wasGraph) article.querySelector('details').open = true;
+  article.scrollIntoView();
+}
+
+function statistics() {
+  const stats = new Map();
+  for (const n of report.graph.nodes) stats.set(n.id,{yes:[],no:[]});
+  for (const c of report.cases) {
+    for (const s of c.trace) stats.get(s.rule)[s.matched ? 'yes':'no'].push(c);
+  }
+  return stats;
+}
+
+function coverage(stats) {
+  const counts = [...stats.values()];
+  const visited = counts.filter(s => s.yes.length + s.no.length).length;
+  const branches = counts.flatMap(s => [s.yes,s.no]).filter(list => list.length).length;
+  const box = $('#coverage');
+  box.replaceChildren();
+  for (const [title, value, total] of [[tr('Nodes','节点覆盖'),visited,stats.size],
+                                      [tr('Branches','分支覆盖'),branches,2 * stats.size]]) {
+    const item = el('div');
+    item.append(el('small','',title),el('b','',value + ' / ' + total),
+      el('span','', (100 * value / total).toFixed(1) + '%'));
+    box.append(item);
+  }
+}
+
+function condition(id) {
+  const v = report.graph.limits;
+  const explanations = {
+    empty: ['No text remains after trimming whitespace.', '去掉首尾空白后没有文本。'],
+    native_heading: ['The source tag is h1 through h6.', '原始标签是 h1 到 h6 之一。'],
+    toc_match: ['The destination and normalized label both match the table of contents.', '目录目标位置和规范化后的标题文字均匹配。'],
+    caption_or_credit: ['A numbered figure, table or listing label, or an explicit credit prefix.', '以图、表、代码清单等编号标记或明确的来源说明开头。'],
+    sentence_ending: ['Ends with one of these marks  ' + v.endings.join('  '), '末尾出现以下任一符号  ' + v.endings.join('  ')],
+    too_long: [
+      'More than '+v.han_length+' characters with Han text or '+v.length+' otherwise, or over '+v.words+' whitespace-separated words.',
+      '含汉字时超过 '+v.han_length+' 字符，其他文本超过 '+v.length+' 字符，或按空白分隔后超过 '+v.words+' 个词。'],
+    non_title_text_or_size: ['No alphabetic characters, or size below '+num(v.min_size)+'× body text.',
+      '无字母或汉字等文字，或字号小于正文的 '+num(v.min_size)+' 倍。'],
+    centered_bold: ['Centered with at least '+pct(v.bold)+' of visible text bold.', '居中对齐且至少 '+pct(v.bold)+' 的可见文字加粗。'],
+    larger_font: ['Size is at least '+num(v.large_size)+'× body text.', '字号达到正文的 '+num(v.large_size)+' 倍或更大。'],
+    next_prose: ['The next block is body text.', '下一块是普通正文。'],
+    uppercase: ['Body text follows and the text qualifies as an uppercase label. A single acronym is excluded.',
+      '后接正文且符合全大写短语规则。单独的缩写不计入。']
+  };
+  return explanations[id] ? tr(...explanations[id]) : id;
+}
+
+function inspector(node, c, groups) {
+  const box = $('#inspector');
+  box.replaceChildren();
+  const idx = report.graph.nodes.indexOf(node);
+  const title = el('div','rule-title');
+  title.append(el('span','sequence',numId(idx)),el('h2','',question(node.id)));
+  const source = el('a','source',node.id + ' ↗');
+  source.href = repo + '/blob/' + (report.commit || 'main') + '/src/classifier/heading/graph.rs#L' + node.line;
+  source.target = '_blank';
+  source.rel = 'noopener';
+  source.title = tr('View Rust implementation','查看 Rust 实现');
+  box.append(title,source,el('p','description',condition(node.id)));
+  if (c) {
+    const spot = el('div','current-step');
+    const link = el('a','',caseName(c) + ' ↗');
+    link.href = '#' + c.id;
+    const step = stepOf(c,node.id);
+    spot.append(link,el('p','',step ? yes(step.matched) + ' · ' + evidence(step)
+      : tr('This case skipped this rule.','该案例未执行此规则。')));
+    box.append(spot);
+  }
+  const total = groups.yes.length + groups.no.length;
+  box.append(el('p','counts',tr('Evaluated ', '执行 ') + total +
+    tr(' · Skipped ', ' · 未执行 ') + (report.cases.length - total)));
+  for (const key of ['yes','no']) {
+    const side = el('section','branch-list');
+    const dest = node[key];
+    const target = dest.next ? el('a','',question(dest.next)) : el('span','',role(dest.end.role));
+    if (dest.next) target.href = graphLink(c,dest.next);
+    const head = el('h3');
+    head.append(yes(key === 'yes') + ' · ' + groups[key].length + ' → ',target);
+    side.append(head);
+    if (!groups[key].length) side.append(el('small','uncovered',tr('No example took this branch','暂无案例覆盖此分支')));
+    for (const row of groups[key]) {
+      const line = el('div','related');
+      const follow = el('a',row === c ? 'active':'',caseName(row));
+      follow.href = graphLink(row,node.id);
+      follow.title = evidence(stepOf(row,node.id));
+      const open = el('a','open','↗');
+      open.href = '#' + row.id;
+      open.title = tr('Open case ','打开案例 ') + caseName(row);
+      open.setAttribute('aria-label',open.title);
+      line.append(follow,open);
+      side.append(line);
+    }
+    box.append(side);
+  }
+}
+
+// Dagre positions the decisions. Each return is drawn at its own exit so a
+// short-circuit does not need a long connector back across unrelated tests.
+const H = 46;
+function layout(compact) {
+  const W = compact ? 184 : 216;
+  const endW = compact ? 86 : 104;
+  const graph = new dagre.graphlib.Graph().setGraph({rankdir:'TB',ranksep:46,nodesep:compact ? 24 : 204})
+    .setDefaultEdgeLabel(() => ({}));
+  for (const node of report.graph.nodes) graph.setNode(node.id, {width:W,height:H});
+  for (const node of report.graph.nodes) {
+    for (const dest of [node.yes, node.no]) if (dest.next) graph.setEdge(node.id,dest.next);
+  }
+  dagre.layout(graph);
+  const width = Math.max(compact ? 420 : 620, graph.graph().width + (compact ? 28 : 72));
+  // On narrow screens a fork leaves no room for a result between the lanes.
+  // Give those exits an extra half rank below their test.
+  const crowdedRanks = new Set();
+  for (const node of report.graph.nodes) {
+    const point = graph.node(node.id);
+    point.below = compact && (!!node.yes.end !== !!node.no.end) &&
+      graph.nodes().some(id => id !== node.id && graph.node(id).y === point.y);
+    if (point.below) crowdedRanks.add(point.y);
+  }
+  for (const id of graph.nodes()) {
+    const point = graph.node(id);
+    point.x += (width - graph.graph().width)/2;
+    point.y += 66 + [...crowdedRanks].filter(row => row < point.y).length * 56;
+  }
+  return {graph, width, W, endW, compact, height:graph.graph().height + 166 + crowdedRanks.size * 56};
+}
+
+function svg(tag, attributes, text) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attributes)) e.setAttribute(k,v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function boxAt(group, x, y, width, height, radius) {
+  group.append(svg('rect',{x:x-width/2,y:y-height/2,width,height,rx:radius}));
+}
+
+function connector(canvas, start, end, label, style, horizontal) {
+  const group = svg('g',{class:'edge '+style});
+  const [x,y] = start;
+  const [tx,ty] = end;
+  const mx = (x+tx)/2, my = (y+ty)/2;
+  const d = horizontal || x===tx ? 'M'+start+' L'+end :
+    'M'+start+' C'+x+','+my+' '+tx+','+my+' '+end;
+  const direction = horizontal ? (tx>x ? 0 : 180) : 90;
+  group.append(svg('path',{d}), svg('polygon',{
+    points:'0,0 -7,-4 -7,4',transform:'translate('+end+') rotate('+direction+')'
+  }));
+  if (label) {
+    const compactExit = horizontal && diagram.compact;
+    const ax = compactExit ? tx + Math.sign(tx-x) * diagram.endW/2 :
+      horizontal ? mx : x===tx ? mx+27 : mx;
+    const ay = compactExit ? my-26 : horizontal ? my-13 : my;
+    group.append(svg('text',{x:ax,y:ay+4},label));
+  }
+  canvas.append(group);
+}
+
+function drawEdges(canvas, graph, node, c, groups) {
+  const {x,y,below} = graph.node(node.id);
+  const {W,endW,compact} = diagram;
+  const step = stepOf(c,node.id);
+  for (const key of ['yes','no']) {
+    const dest = node[key];
+    const taken = step && step.matched === (key === 'yes');
+    const count = groups[key].length;
+    const label = yes(key === 'yes') + ' ' + count;
+    const style = (count ? '' : 'unused ') + (c ? (taken ? 'lit':'dim') : '');
+    if (dest.next) {
+      const to = graph.node(dest.next);
+      const offset = below ? -52 : 0;
+      connector(canvas,[x+offset,y+H/2],[to.x+offset,to.y-H/2],label,style,false);
+      continue;
+    }
+    const horizontal = !below && !!(node.yes.next || node.no.next);
+    // Single exits sit beside a test. Paired exits occupy the next rank.
+    const right = horizontal ? (x < diagram.width/2 || (x === diagram.width/2 && dest.end.role === 'heading')) : key === 'yes';
+    const sign = right ? 1 : -1;
+    const distance = horizontal ? (compact ? 160 : 230) : (compact ? 50 : 72);
+    const ex = x + sign * distance, ey = y + (horizontal ? 0 : 84);
+    const start = horizontal ? [x+sign*W/2,y] : [x,y+H/2];
+    const end = horizontal ? [ex-sign*endW/2,ey] : [ex,ey-16];
+    connector(canvas,start,end,label,style,horizontal);
+    const result = taken ? (c.actual === c.expected ? 'right':'wrong') : '';
+    const group = svg('g',{class:'exit '+style+' '+result});
+    boxAt(group,ex,ey,endW,32,16);
+    group.append(svg('text',{x:ex,y:ey+5},role(dest.end.role)));
+    canvas.append(group);
+  }
+}
+
+let scale = 1;
+let diagram;
+let drag;
+const viewport = () => $('.viewport');
+function zoomTo(value, reset=false) {
+  const pane = viewport();
+  const x = pane.clientWidth >= diagram.width*scale ? diagram.width/2 : (pane.scrollLeft+pane.clientWidth/2)/scale;
+  const y = (pane.scrollTop+pane.clientHeight/2)/scale;
+  scale = Math.min(2, Math.max(0.25,value));
+  const sheet = $('#sheet');
+  sheet.style.width = diagram.width*scale + 'px';
+  sheet.style.height = diagram.height*scale + 'px';
+  $('#zoom').textContent = Math.round(100*scale)+'%';
+  pane.scrollLeft = reset ? 0 : x*scale-pane.clientWidth/2;
+  pane.scrollTop = reset ? 0 : y*scale-pane.clientHeight/2;
+}
+
+function focusNode(point) {
+  const pane = viewport();
+  const W = diagram.W;
+  const top = point.y*scale - pane.scrollTop;
+  const left = point.x*scale - pane.scrollLeft;
+  if (top < 35 || top > pane.clientHeight-35) pane.scrollTop = point.y*scale - pane.clientHeight/2;
+  if (left < W*scale/2 || left > pane.clientWidth-W*scale/2) pane.scrollLeft = point.x*scale - pane.clientWidth/2;
+}
+
+function drawGraph(c, selected, fresh, scroll) {
+  const pane = viewport();
+  const select = $('#focus-case');
+  select.replaceChildren(new Option(tr('All execution paths','全部执行路径'), 'all'));
+  for (const row of report.cases) select.add(new Option(caseName(row),row.id));
+  select.value = c?.id || 'all';
+  select.setAttribute('aria-label',tr('Follow a case','选择案例路径'));
+  select.onchange = () => {
+    const row = report.cases.find(k => k.id === select.value);
+    location.hash = graphLink(row, row?.trace.at(-1).rule || selected.id);
+  };
+  const stats = statistics();
+  coverage(stats);
+  inspector(selected,c,stats.get(selected.id));
+  const compact = pane.clientWidth < 555;
+  if (diagram?.compact !== compact) {
+    diagram = layout(compact);
+    fresh = true;
+  }
+  const {graph,width,height,W} = diagram;
+  const canvas = svg('svg',{viewBox:'0 0 '+width+' '+height, class:'diagram',
+    'aria-label':tr('Decision graph','决策图')});
+  const entry = graph.node(report.graph.entry);
+  const start = svg('g',{class:'entry'});
+  boxAt(start,entry.x,26,160,32,16);
+  start.append(svg('text',{x:entry.x,y:31}, c ? c.id : tr('Input · ','输入 · ') + report.cases.length));
+  canvas.append(start);
+  connector(canvas,[entry.x,42],[entry.x,entry.y-H/2],'','lit',false);
+  const nodes = report.graph.nodes;
+  for (const node of nodes) drawEdges(canvas,graph,node,c,stats.get(node.id));
+  for (const [index,node] of nodes.entries()) {
+    const {x,y} = graph.node(node.id);
+    const counts = stats.get(node.id);
+    const hits = counts.yes.length, total = hits + counts.no.length;
+    const step = stepOf(c,node.id);
+    const label = question(node.id);
+    const detail = hits + ' / ' + total;
+    const next = graphLink(c,node.id);
+    const group = svg('a',{href:next,class:'decision' + (total ? '':' unused') +
+      (c ? (step ? ' lit':' dim'):'') + (node===selected ? ' chosen':''),
+      'data-rule':node.id,'aria-label':label+' '+detail});
+    group.append(svg('title',{},label+' · '+(step ? evidence(step) : detail)));
+    boxAt(group,x,y,W,H,9);
+    group.append(svg('text',{x,y:y-3},label),svg('text',{x,y:y+14,class:'sub'},
+      numId(index)+'  ·  '+detail + (step ? '  ·  '+yes(step.matched):'')));
+    canvas.append(group);
+  }
+  $('#sheet').replaceChildren(canvas);
+  if (fresh) zoomTo(Math.min(1,pane.clientWidth/width),true);
+  if (scroll) focusNode(graph.node(selected.id));
+  if (scroll && document.activeElement === document.body && !fresh) {
+    canvas.querySelector('.chosen')?.focus({preventScroll:true});
+  }
+  pane.setAttribute('aria-label',tr('Pan the graph or use arrow keys','拖动画布或使用方向键浏览'));
+  $('#smaller').title = tr('Zoom out','缩小');
+  $('#bigger').title = tr('Zoom in','放大');
+  $('#zoom').title = tr('Reset zoom','还原缩放');
+}
+
+function initGraphControls() {
+  const pane = viewport();
+  let lastWidth = 0;
+  new ResizeObserver(() => {
+    if (!diagram || !pane.clientWidth || pane.clientWidth === lastWidth) return;
+    lastWidth = pane.clientWidth;
+    navigate(false);
+    zoomTo(Math.min(1,pane.clientWidth/diagram.width),true);
+    const active = document.querySelector('.chosen');
+    if (active) focusNode(diagram.graph.node(active.dataset.rule));
+  }).observe(pane);
+  $('#smaller').onclick = () => zoomTo(scale/1.2);
+  $('#bigger').onclick = () => zoomTo(scale*1.2);
+  $('#zoom').onclick = () => zoomTo(1);
+  $('#fit').onclick = () => zoomTo(Math.min(pane.clientWidth/diagram.width,pane.clientHeight/diagram.height),true);
+  pane.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('a')) return;
+    if (e.target === pane && e.offsetX >= pane.clientWidth) return;
+    drag = {x:e.clientX,y:e.clientY,left:pane.scrollLeft,top:pane.scrollTop};
+    pane.setPointerCapture(e.pointerId);
+    pane.classList.add('dragging');
+  });
+  pane.addEventListener('pointermove', e => {
+    if (!drag) return;
+    pane.scrollLeft = drag.left + drag.x - e.clientX;
+    pane.scrollTop = drag.top + drag.y - e.clientY;
+  });
+  pane.addEventListener('lostpointercapture', () => {
+    drag = null;
+    pane.classList.remove('dragging');
+  });
+}

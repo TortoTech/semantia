@@ -111,7 +111,7 @@ function setTheme() {
   $('#theme').setAttribute('aria-label', $('#theme').title);
 }
 
-// Illustrations are local to the page. Only the neighbor tags enter the classifier.
+// Illustrations stand in for media that is absent from the public report.
 function neighborPreview(neighbor) {
   if (neighbor?.text) {
     const line=el('div','neighbor context-text',neighbor.text);
@@ -119,6 +119,7 @@ function neighborPreview(neighbor) {
     line.style.marginInlineStart=neighbor.inset_px+'px';
     return line;
   }
+  if (neighbor?.tag === 'hr') return el('hr');
   if (neighbor?.tag === 'img') {
     const img = el('img','neighbor shore');
     img.src='./cove.svg';
@@ -149,6 +150,19 @@ function preview(c, original) {
     if (original || c.actual.startsWith('not_') || c.actual==='undecided') {
       text.style.textAlign=data.alignment;
       text.style.marginInlineStart=data.inset_px+'px';
+    }
+    if (data.tag==='hr') text.append(el('hr'));
+    if (data.evidence?.image_px) {
+      const [w,h]=data.evidence.image_px;
+      const bar=el('div','image-break');
+      bar.style.width=w+'px';
+      bar.style.height=h+'px';
+      text.append(bar);
+    }
+    if (c.actual==='spacing') text.append(el('div','space-break',tr('Blank space','留白')));
+    if (!original && c.actual==='glossary_entry') {
+      const split=data.text.search(/[:：]/)+1;
+      text.replaceChildren(el('strong','',data.text.slice(0,split)),data.text.slice(split));
     }
     if (data.tag==='pre') text.classList.add('literal');
 
@@ -307,7 +321,17 @@ function render() {
   setTheme();
   if (task==='headings') snapshot();
   if (!report) return;
-  $('#tasks').setAttribute('aria-label',tr('Classification task','分类任务'));
+  const picker=$('#task-picker');
+  const taskLabel=tr('Classification task','分类任务');
+  $('#tasks').setAttribute('aria-label',taskLabel);
+  picker.setAttribute('aria-label',taskLabel);
+  picker.replaceChildren();
+  for (const section of $('#tasks').children) {
+    const group=el('optgroup');
+    group.label=section.querySelector('h2').textContent;
+    for (const link of section.querySelectorAll('a')) group.append(new Option(link.textContent,link.dataset.task));
+    picker.append(group);
+  }
   $('#compare').hidden=task!=='headings';
   $('#classifier-source').href=sourcePath()+'.rs';
   if (isCaption()) {
@@ -345,6 +369,7 @@ function render() {
   navigate(false);
 }
 
+$('#task-picker').onchange = e => { location.hash=taskLink(e.target.value,!$('#rules').hidden); };
 $('#compare').onclick = () => $('dialog').showModal();
 $('#theme').onclick = () => {
   localStorage.setItem('theme',document.documentElement.classList.contains('dark') ? 'light':'dark');

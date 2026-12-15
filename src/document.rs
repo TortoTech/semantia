@@ -59,6 +59,12 @@ pub enum PassageTag {
     Table,
     Figcaption,
     Caption,
+    Hr,
+    Dt,
+    Dd,
+    Aside,
+    Section,
+    Div,
 }
 
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -74,6 +80,8 @@ pub enum Container {
     Nav,
     Notes,
     References,
+    Dl,
+    Glossary,
     Pre,
 }
 
@@ -109,6 +117,45 @@ pub struct Passage {
     /// True when the entire block is wrapped in code, not for inline snippets.
     #[serde(default)]
     pub code_content: bool,
+    #[serde(default, skip_serializing_if = "StructuralEvidence::is_empty")]
+    pub evidence: StructuralEvidence,
     pub previous: Option<ContextBlock>,
     pub next: Option<ContextBlock>,
+}
+
+/// Normalized EPUB type or ARIA document role of the candidate itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NoteRole {
+    Footnote,
+    Endnote,
+    Footnotes,
+    Endnotes,
+}
+
+/// Optional signals supplied by the document reader, never inferred from class names.
+#[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct StructuralEvidence {
+    /// The next paragraph was independently recognized as a heading.
+    pub next_heading: bool,
+    pub page_marker: bool,
+    /// Dimensions of a standalone image in CSS pixels.
+    pub image_px: Option<[u32; 2]>,
+    /// Explicit vertical space, independent of ordinary paragraph defaults.
+    pub authored_spacing: bool,
+    pub aria_hidden: bool,
+    pub visible_border: bool,
+    /// Non-text content such as embedded media.
+    pub embedded_content: bool,
+    pub note_role: Option<NoteRole>,
+    /// An incoming noteref resolves to this specific block.
+    pub note_target: bool,
+    /// A link in the block resolves back to the referring marker.
+    pub backlink: bool,
+}
+impl StructuralEvidence {
+    fn is_empty(&self) -> bool {
+        self == &Self::default()
+    }
 }

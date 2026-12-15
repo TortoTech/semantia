@@ -20,7 +20,7 @@ button,a,.badge,#filters,.meta,nav,.tools,summary,.result,.card-title,footer,lab
 [hidden]{display:none!important}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
 :focus-visible{outline:2px solid var(--teal);outline-offset:3px}
-.wrap{width:min(1060px,91%);margin:auto}
+.wrap{width:min(1280px,94%);margin:auto}
 header{border-bottom:1px solid var(--line);background:var(--paper)}
 nav{height:68px;gap:16px;font-weight:500;font-size:14px}
 .brand{font: bold 26px var(--serif);letter-spacing:-1px;gap:10px}
@@ -134,10 +134,6 @@ dialog a{color:var(--teal);display:inline}
  #compare{white-space:nowrap;padding-right:5px}
  #lang,#theme,.github{min-width:27px}
 }
-#tasks{display:inline-flex;gap:3px;padding:3px;margin-top:22px;border:1px solid var(--line);background:var(--paper);border-radius:10px}
-#tasks a{border-radius:7px;padding:6px 18px;color:var(--muted);font-size:14px;font-weight:550}
-#tasks a:hover,#tasks a[aria-current]{color:var(--teal);background:var(--wash)}
-#tasks a[aria-current]{font-weight:650}
 #compare[hidden]+#lang{margin-left:auto}
 .neighbor{display:block;margin:12px auto 0}
 .label+.neighbor{margin:0 auto 12px}
@@ -149,15 +145,11 @@ dialog a{color:var(--teal);display:inline}
 .snippet{background:var(--paper);padding:12px 15px}
 .text:is(.figure_caption,.table_caption,.listing_caption,.generic_caption){font-size:16px;font-weight:600;text-align:center;color:var(--teal)}
 @media(max-width:780px){
- #tasks{margin-top:16px}
- #tasks a{padding:5px 16px}
  .badge{flex-shrink:0}
  .result+details{margin-top:0;border-top:1px solid var(--line)}
  .result+details>summary{min-height:43px;width:100%}
 }
 @media(max-width:365px){.tides{font-size:11px}.snippet{padding:9px;font-size:11px}}
-#tasks{max-width:100%;flex-wrap:wrap}
-#tasks a{justify-content:center}
 .context-text{color:var(--muted);font:16px/1.45 var(--serif);overflow-wrap:anywhere}
 .container-name{font:12px var(--mono);margin-left:auto;letter-spacing:0;text-transform:none}
 .text:is(.media_source,.quote_credit){font-size:16px;text-align:right;font-style:italic;color:var(--teal)}
@@ -169,8 +161,27 @@ dialog a{color:var(--teal);display:inline}
 .native-list .text,.native-list .neighbor{padding:0;text-indent:0;margin:0}
 .native-list li:has(.context-text)::marker{color:var(--muted)}
 @media(max-width:540px){
- #tasks{display:flex;gap:1px}
- #tasks a{flex:1 0 auto;padding:6px 5px;font-size:13px}
  .context-text{font-size:14px}
 }
-@media(max-width:365px){#tasks a{font-size:12px;padding:5px 3px}}
+
+main.wrap{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px}
+#tasks{position:sticky;top:16px;align-self:start;margin-top:32px;max-height:calc(100dvh - 32px);overflow:auto}
+#tasks div+div{margin-top:22px}
+#tasks h2{font-weight:550;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:0 12px 6px}
+#tasks a{padding:8px 12px;margin:2px 0;border-radius:8px;font-size:15px;font-weight:500}
+#tasks a:hover{background:var(--paper)}
+#tasks a[aria-current]{color:var(--teal);font-weight:650;background:var(--wash)}
+#task-picker{display:none}
+.text:is(.heading_ordinal,.term,.note_section){color:var(--teal);font-weight:650}
+.text.description{padding-inline-start:1.5em}
+.text:is(.footnote,.endnote){font-size:16px;padding-inline-start:12px;border-inline-start:2px solid var(--teal)}
+.text.symbols{letter-spacing:.16em;text-align:center}
+.sample hr{border:0;border-top:1px solid currentColor;margin:16px auto;width:66%;color:var(--muted)}
+.sample .image-break{margin:18px auto;max-width:100%;background:currentColor;border-radius:50%}
+.sample .space-break{border-block:1px dashed var(--line);margin:8px 0;padding:10px;text-align:center;font:13px var(--mono);color:var(--muted)}
+@media(max-width:1100px){
+ .wrap{width:min(1060px,91%)}
+ main.wrap{display:block}
+ #tasks{display:none}
+ #task-picker{display:block;width:100%;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:9px;font:inherit;padding:9px 12px;margin-top:18px}
+}

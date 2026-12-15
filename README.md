@@ -1,9 +1,9 @@
 # Semantia
 
 Semantia is a standalone Rust library and CLI for semantic classification
-and evaluation of digital books. It evaluates headings, captions, sources
-and credits, list items and quotations independently. All classifiers run locally
-without AI.
+and evaluation of digital books. It evaluates nine tasks independently, from
+chapter structure and body text to captions and notes. All classifiers run
+locally without AI.
 
 ## Run an evaluation
 
@@ -17,6 +17,10 @@ cargo run --locked -- eval --task captions path/to/cases
 cargo run --locked -- eval --task attributions --examples
 cargo run --locked -- eval --task lists --examples
 cargo run --locked -- eval --task quotes --examples
+cargo run --locked -- eval --task ordinals --examples
+cargo run --locked -- eval --task separators --examples
+cargo run --locked -- eval --task definitions --examples
+cargo run --locked -- eval --task footnotes --examples
 cargo test --locked
 ```
 
@@ -113,18 +117,22 @@ The classifier never reads publisher classes or data attributes.
   size without final sentence punctuation. These thresholds are initial
   heuristics. The classifier does not attach or merge blocks.
 
-## Sources, lists and quotations
+## Passage classification
 
-The three classifiers share `Passage` input and return independent predictions.
+The seven classifiers share `Passage` input and return independent predictions.
 Each supports `classify`, `explain` and `trace`. Each public dataset has eight
 synthetic examples. For private evaluation, put one JSON case per file in
-`test-data/attributions/`, `test-data/lists/` or `test-data/quotes/`.
+`test-data/<task>/`, using the CLI task name.
 
 | Task | Classifier | Possible results |
 | --- | --- | --- |
 | [Sources and credits](https://tortotech.github.io/semantia/#attributions) | `AttributionClassifier` | `media_source`, `quote_credit`, `not_attribution` |
 | [List items](https://tortotech.github.io/semantia/#lists) | `ListClassifier` | `ordered`, `unordered`, `not_list` |
 | [Quotations](https://tortotech.github.io/semantia/#quotes) | `QuoteClassifier` | `quote`, `not_quote`, `undecided` |
+| [Chapter numbers](https://tortotech.github.io/semantia/#ordinals) | `HeadingOrdinalClassifier` | `heading_ordinal`, `not_ordinal` |
+| [Separators](https://tortotech.github.io/semantia/#separators) | `SeparatorClassifier` | `rule`, `symbols`, `ornament`, `spacing`, `not_separator` |
+| [Definition lists](https://tortotech.github.io/semantia/#definitions) | `DefinitionClassifier` | `term`, `description`, `glossary_entry`, `not_definition` |
+| [Footnotes](https://tortotech.github.io/semantia/#footnotes) | `FootnoteClassifier` | `footnote`, `endnote`, `note_section`, `not_footnote` |
 
 ```json
 {
@@ -160,6 +168,32 @@ Ignore first-line indentation. Set `toc_match` for verified TOC entries and
   whose inset is no larger, allowing 0.5 px rounding. Preformatted and
   whole-block code candidates remain undecided. No model runs in this step.
 
+### Optional evidence for structural tasks
+
+The caller supplies normalized signals in `input.evidence`. Missing flags are
+false. Omit unknown dimensions and roles. Rust callers can use
+`StructuralEvidence::default()` when constructing a `Passage`.
+
+* A standalone ordinal such as `Part IV`, `第二章` or `Appendix A` needs a
+  nonnumeric title in `next`. Use a native heading or set `next_heading` for
+  a separately confirmed paragraph or div. Flag page numbers with `page_marker`.
+  Heading levels and block merging are outside this task.
+* Separators include native rules, empty blocks with both `aria_hidden` and
+  `visible_border`, repeated symbols and authored spacing. Set `authored_spacing`
+  for a deliberate blank or an explicit gap around an ornament. A weak mark
+  such as ◆ needs centering and either an adjacent rule or a gap between two
+  prose paragraphs. For standalone images, supply `image_px` as [width, height]
+  in CSS pixels and put alt text in `text`. A thin decoration needs empty alt
+  text and no adjacent caption. Flag mixed text and media with `embedded_content`.
+* Use container `dl` for native `dt` and `dd` blocks. Only a verified `glossary`
+  container enables colon-based recognition of a compact term and definition.
+  This classifier returns a role for one block and leaves pairing to the reader.
+* Map explicit EPUB types or ARIA document roles to `note_role` on the block
+  itself (`footnote`, `endnote`, `footnotes` or `endnotes`). Plural roles identify
+  a collection. Without a role, a note body requires both `note_target` and
+  `backlink` verified against the same reference. These linked bodies default
+  to `footnote`. Inline reference markers are outside this task.
+
 Keep real book excerpts and source notes under `test-data/`. Git and
 Cargo packaging exclude this directory. Use synthetic inputs for public tests.
 
@@ -167,7 +201,8 @@ Cargo packaging exclude this directory. Use synthetic inputs for public tests.
 
 Switch between [headings](https://tortotech.github.io/semantia/#examples)
 and [captions](https://tortotech.github.io/semantia/#captions), or open any of
-the three passage tasks above.
+the seven passage tasks above. The sidebar groups tasks by chapter structure,
+body text and annotations. On narrow screens, use the grouped menu.
 The public JSON groups the cases and graph for each task under
 `tasks.<task>`. The displayed map, tide data and
 code are illustrations. Only the features in each case enter classification.
@@ -202,7 +237,7 @@ shows the font size check.
 shows the numbered caption branch.
 
 The graphs in `src/classifier/{heading,caption}/graph.rs` and
-`src/classifier/{attribution,list,quote}.rs` drive classification and report
+the individual passage classifier modules drive classification and report
 generation. `HeadingClassifier.trace(&block)` returns the decision
 and the steps actually evaluated. Normal classification and `explain` skip
 trace collection. A false condition can be part of a correct prediction.

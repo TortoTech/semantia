@@ -1,10 +1,13 @@
 use semantia::{
     Alignment, AttributionClassifier, AttributionRole as A, Classifier, Container, ContextBlock,
-    ListClassifier, ListRole as L, Passage, PassageTag as Tag, QuoteClassifier, QuoteRole as Q,
+    DefinitionClassifier, DefinitionRole as D, FootnoteClassifier, FootnoteRole as F,
+    HeadingOrdinalClassifier, HeadingOrdinalRole as O, ListClassifier, ListRole as L, NoteRole,
+    Passage, PassageTag as Tag, QuoteClassifier, QuoteRole as Q, SeparatorClassifier,
+    SeparatorRole as S,
     classifier::{
-        attribution, list,
+        attribution, definition, footnote, list, ordinal,
         passage::{Decision, Node, Step, Target},
-        quote,
+        quote, separator,
     },
     eval::{Case, validate},
 };
@@ -100,6 +103,34 @@ fn public_predictions_match_and_all_graph_branches_replay() {
         |b| QuoteClassifier.trace(b),
         |b| QuoteClassifier.classify(b),
         |b| QuoteClassifier.explain(b),
+    );
+    verify(
+        include_str!("../fixtures/footnotes.json"),
+        footnote::NODES,
+        |b| FootnoteClassifier.trace(b),
+        |b| FootnoteClassifier.classify(b),
+        |b| FootnoteClassifier.explain(b),
+    );
+    verify(
+        include_str!("../fixtures/definitions.json"),
+        definition::NODES,
+        |b| DefinitionClassifier.trace(b),
+        |b| DefinitionClassifier.classify(b),
+        |b| DefinitionClassifier.explain(b),
+    );
+    verify(
+        include_str!("../fixtures/separators.json"),
+        separator::NODES,
+        |b| SeparatorClassifier.trace(b),
+        |b| SeparatorClassifier.classify(b),
+        |b| SeparatorClassifier.explain(b),
+    );
+    verify(
+        include_str!("../fixtures/ordinals.json"),
+        ordinal::NODES,
+        |b| HeadingOrdinalClassifier.trace(b),
+        |b| HeadingOrdinalClassifier.classify(b),
+        |b| HeadingOrdinalClassifier.explain(b),
     );
 }
 
@@ -203,4 +234,152 @@ fn cli_loads_only_requested_task() {
                 && text.contains(&format!("{task} evaluation"))
         );
     }
+}
+
+#[test]
+fn an_ordinal_needs_a_separate_non_numeric_title() {
+    let mut b = body("1");
+    let mut title = sibling("The lost coast");
+    title.tag = Tag::H2;
+    b.next = Some(title);
+    for number in [
+        "Chapter 1",
+        "Part VIII",
+        "2.3",
+        "附录 A",
+        "Appendix C",
+        "第十二章",
+        "第 2 卷",
+        "四",
+    ] {
+        b.text = number.into();
+        assert_eq!(
+            HeadingOrdinalClassifier.classify(&b),
+            O::HeadingOrdinal,
+            "{number}"
+        );
+    }
+    for other in [
+        "A",
+        "IIII",
+        "1..1",
+        "2011",
+        "0.9206",
+        "Chapter 1: Winds",
+        "第七章 海风",
+        "Appendix",
+    ] {
+        b.text = other.into();
+        assert_eq!(
+            HeadingOrdinalClassifier.classify(&b),
+            O::NotOrdinal,
+            "{other}"
+        );
+    }
+    b.text = "Chapter 1".into();
+    for other in ["", "81", "Part II", "—"] {
+        b.next.as_mut().unwrap().text = other.into();
+        assert_eq!(HeadingOrdinalClassifier.classify(&b), O::NotOrdinal);
+    }
+    b.next = None;
+    b.evidence.next_heading = true;
+    assert_eq!(HeadingOrdinalClassifier.classify(&b), O::NotOrdinal);
+}
+
+#[test]
+fn separator_marks_and_whitespace_need_context() {
+    let mut b = body("◆");
+    b.alignment = Alignment::Center;
+    b.previous = Some(sibling(&"a".repeat(40)));
+    b.next = b.previous.clone();
+    assert_eq!(SeparatorClassifier.classify(&b), S::NotSeparator);
+    b.evidence.authored_spacing = true;
+    assert_eq!(SeparatorClassifier.classify(&b), S::Symbols);
+    b.next = None;
+    assert_eq!(SeparatorClassifier.classify(&b), S::NotSeparator);
+    for t in ["\u{a0}", "\u{3000}"] {
+        assert_eq!(SeparatorClassifier.classify(&body(t)), S::Spacing);
+    }
+    assert_eq!(SeparatorClassifier.classify(&body(" \t")), S::NotSeparator);
+    assert_eq!(
+        SeparatorClassifier.classify(&body("*\u{200b}* *")),
+        S::Symbols
+    );
+    assert_eq!(
+        SeparatorClassifier.classify(&body(&"*".repeat(33))),
+        S::NotSeparator
+    );
+    let mut hidden = body("");
+    hidden.evidence.aria_hidden = true;
+    hidden.evidence.visible_border = true;
+    assert_eq!(SeparatorClassifier.classify(&hidden), S::Rule);
+    hidden.evidence.embedded_content = true;
+    assert_eq!(SeparatorClassifier.classify(&hidden), S::NotSeparator);
+}
+
+#[test]
+fn only_thin_unlabeled_images_qualify_as_ornaments() {
+    let mut b = body("");
+    b.tag = Tag::Img;
+    for (dimensions, role) in [
+        ([32, 4], S::Ornament),
+        ([512, 8], S::Ornament),
+        ([513, 1], S::NotSeparator),
+        ([32, 5], S::NotSeparator),
+        ([128, 0], S::NotSeparator),
+        ([200, 9], S::NotSeparator),
+    ] {
+        b.evidence.image_px = Some(dimensions);
+        assert_eq!(SeparatorClassifier.classify(&b), role);
+    }
+    b.evidence.image_px = Some([128, 4]);
+    b.text = "Wind direction".into();
+    assert_eq!(SeparatorClassifier.classify(&b), S::NotSeparator);
+}
+
+#[test]
+fn definitions_require_their_own_structure() {
+    let mut b = body("Term");
+    b.tag = Tag::Dt;
+    assert_eq!(DefinitionClassifier.classify(&b), D::NotDefinition);
+    b.tag = Tag::P;
+    b.container = Container::Glossary;
+    for text in ["12:30", " : body", "term:  ", "https://example.org"] {
+        b.text = text.into();
+        assert_eq!(DefinitionClassifier.classify(&b), D::NotDefinition);
+    }
+    b.text = format!("{}：潮", "风".repeat(79));
+    assert_eq!(DefinitionClassifier.classify(&b), D::GlossaryEntry);
+    b.text.insert(0, '海');
+    assert_eq!(DefinitionClassifier.classify(&b), D::NotDefinition);
+    b.text = "Title: Subtitle".into();
+    b.evidence.embedded_content = true;
+    assert_eq!(DefinitionClassifier.classify(&b), D::NotDefinition);
+}
+
+#[test]
+fn implicit_notes_require_both_links_and_a_supported_context() {
+    let mut b = body("1. At the pier.");
+    b.container = Container::Notes;
+    for target in [true, false] {
+        for backlink in [true, false] {
+            b.evidence.note_target = target;
+            b.evidence.backlink = backlink;
+            assert_eq!(
+                FootnoteClassifier.classify(&b),
+                if target && backlink {
+                    F::Footnote
+                } else {
+                    F::NotFootnote
+                }
+            );
+        }
+    }
+    b.evidence.note_role = Some(NoteRole::Footnote);
+    b.container = Container::Nav;
+    assert_eq!(FootnoteClassifier.classify(&b), F::NotFootnote);
+    b.container = Container::Body;
+    b.tag = Tag::Section;
+    b.evidence.note_role = Some(NoteRole::Footnotes);
+    assert_eq!(FootnoteClassifier.classify(&b), F::NoteSection);
 }

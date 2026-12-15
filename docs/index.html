@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Explore how Semantia classifies ebook headings, captions, credits, lists and quotations. Compare synthetic book excerpts, inspect input features and read the Rust classifier’s decisions.">
+<meta name="description" content="Explore how Semantia classifies nine ebook structures, including headings, captions, separators and footnotes. Compare synthetic book excerpts, inspect input features and read the Rust classifier’s decisions.">
 <title>Semantia · Heading classification</title>
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./style.css">
@@ -40,13 +40,28 @@
  </a>
 </nav></header>
 <main class="wrap">
- <div id="tasks" role="group">
-  <a href="#examples" data-task="headings" data-en="Headings" data-zh="标题"></a>
-  <a href="#captions" data-task="captions" data-en="Captions" data-zh="题注"></a>
-  <a href="#attributions" data-task="attributions" data-en="Credits" data-zh="来源与署名"></a>
-  <a href="#lists" data-task="lists" data-en="Lists" data-zh="列表"></a>
-  <a href="#quotes" data-task="quotes" data-en="Quotes" data-zh="引用"></a>
- </div>
+ <aside id="tasks">
+  <div>
+   <h2 data-en="Chapters" data-zh="章节结构"></h2>
+   <a href="#examples" data-task="headings" data-en="Headings" data-zh="标题"></a>
+   <a href="#ordinals" data-task="ordinals" data-en="Chapter numbers" data-zh="章节序号"></a>
+   <a href="#separators" data-task="separators" data-en="Separators" data-zh="分隔符"></a>
+  </div>
+  <div>
+   <h2 data-en="Body text" data-zh="正文结构"></h2>
+   <a href="#lists" data-task="lists" data-en="Lists" data-zh="列表"></a>
+   <a href="#definitions" data-task="definitions" data-en="Definitions" data-zh="定义列表"></a>
+   <a href="#quotes" data-task="quotes" data-en="Quotes" data-zh="引用"></a>
+  </div>
+  <div>
+   <h2 data-en="Annotations" data-zh="题注与注释"></h2>
+   <a href="#captions" data-task="captions" data-en="Captions" data-zh="题注"></a>
+   <a href="#attributions" data-task="attributions" data-en="Credits" data-zh="来源与署名"></a>
+   <a href="#footnotes" data-task="footnotes" data-en="Footnotes" data-zh="脚注"></a>
+  </div>
+ </aside>
+ <select id="task-picker"></select>
+ <div class="content">
  <div id="examples">
  <section class="intro">
   <div>
@@ -90,6 +105,7 @@
   </div>
  </section>
  <noscript>Enable JavaScript to inspect examples, or <a href="./generated/results.json">open the JSON report</a>.</noscript>
+ </div>
 </main>
 <footer class="wrap"><a href="https://github.com/TortoTech">TortoTech</a><a href="./generated/results.json" data-en="Report JSON ↗" data-zh="评测数据 JSON ↗"></a><a id="classifier-source" href="https://github.com/TortoTech/semantia/blob/main/src/classifier/heading.rs" data-en="Rust source ↗" data-zh="分类器源码 ↗"></a></footer>
 <dialog aria-labelledby="check-title">

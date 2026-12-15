@@ -1,0 +1,81 @@
+[
+  {
+    "id": "definition-001",
+    "input": {
+      "tag": "dt",
+      "text": "Shoal",
+      "container": "dl",
+      "next": {
+        "tag": "dd",
+        "text": "A shallow stretch of water."
+      }
+    },
+    "expected": "term"
+  },
+  {
+    "id": "definition-002",
+    "input": {
+      "tag": "dd",
+      "text": "A light that guides vessels.",
+      "container": "dl",
+      "previous": {
+        "tag": "dt",
+        "text": "Beacon"
+      }
+    },
+    "expected": "description"
+  },
+  {
+    "id": "definition-003",
+    "input": {
+      "tag": "p",
+      "text": "Leeward: Facing away from the wind.",
+      "container": "glossary"
+    },
+    "expected": "glossary_entry"
+  },
+  {
+    "id": "definition-004",
+    "input": {
+      "tag": "p",
+      "text": "朔望潮：朔日和望日前后出现的大潮。",
+      "container": "glossary"
+    },
+    "expected": "glossary_entry"
+  },
+  {
+    "id": "definition-005",
+    "input": {
+      "tag": "p",
+      "text": "Reminder: Bring a spare compass."
+    },
+    "expected": "not_definition"
+  },
+  {
+    "id": "definition-006",
+    "input": {
+      "tag": "h2",
+      "text": "Part I: Navigation",
+      "container": "glossary"
+    },
+    "expected": "not_definition"
+  },
+  {
+    "id": "definition-007",
+    "input": {
+      "tag": "p",
+      "text": "Spring tide:",
+      "container": "glossary"
+    },
+    "expected": "not_definition"
+  },
+  {
+    "id": "definition-008",
+    "input": {
+      "tag": "p",
+      "text": "https://example.org/tides",
+      "container": "glossary"
+    },
+    "expected": "not_definition"
+  }
+]

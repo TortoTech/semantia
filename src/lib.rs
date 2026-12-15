@@ -11,8 +11,12 @@ pub use classifier::caption::{
 pub use classifier::heading::{Decision, HeadingClassifier, Role};
 pub use classifier::{
     attribution::{AttributionClassifier, AttributionRole},
+    definition::{DefinitionClassifier, DefinitionRole},
+    footnote::{FootnoteClassifier, FootnoteRole},
     list::{ListClassifier, ListRole},
+    ordinal::{HeadingOrdinalClassifier, HeadingOrdinalRole},
     quote::{QuoteClassifier, QuoteRole},
+    separator::{SeparatorClassifier, SeparatorRole},
 };
 pub use document::{Alignment, Block, Tag};
-pub use document::{Container, ContextBlock, Passage, PassageTag};
+pub use document::{Container, ContextBlock, NoteRole, Passage, PassageTag, StructuralEvidence};

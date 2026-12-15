@@ -1,0 +1,93 @@
+[
+  {
+    "id": "separator-001",
+    "input": {
+      "tag": "hr",
+      "text": ""
+    },
+    "expected": "rule"
+  },
+  {
+    "id": "separator-002",
+    "input": {
+      "tag": "p",
+      "text": "*  *  *",
+      "alignment": "center"
+    },
+    "expected": "symbols"
+  },
+  {
+    "id": "separator-003",
+    "input": {
+      "tag": "p",
+      "text": "❦",
+      "alignment": "center",
+      "previous": {
+        "tag": "hr",
+        "text": ""
+      }
+    },
+    "expected": "symbols"
+  },
+  {
+    "id": "separator-004",
+    "input": {
+      "tag": "img",
+      "text": "",
+      "evidence": {
+        "image_px": [
+          128,
+          4
+        ]
+      }
+    },
+    "expected": "ornament"
+  },
+  {
+    "id": "separator-005",
+    "input": {
+      "tag": "div",
+      "text": "",
+      "evidence": {
+        "authored_spacing": true
+      }
+    },
+    "expected": "spacing"
+  },
+  {
+    "id": "separator-006",
+    "input": {
+      "tag": "pre",
+      "text": "***",
+      "container": "pre"
+    },
+    "expected": "not_separator"
+  },
+  {
+    "id": "separator-007",
+    "input": {
+      "tag": "p",
+      "text": "———",
+      "alignment": "center"
+    },
+    "expected": "not_separator"
+  },
+  {
+    "id": "separator-008",
+    "input": {
+      "tag": "img",
+      "text": "",
+      "evidence": {
+        "image_px": [
+          120,
+          6
+        ]
+      },
+      "next": {
+        "tag": "figcaption",
+        "text": "Figure 3. Current profile"
+      }
+    },
+    "expected": "not_separator"
+  }
+]

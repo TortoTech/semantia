@@ -8,7 +8,7 @@ use semantia::{
 use serde::{Serialize, de::DeserializeOwned};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const HELP: &str = "Usage: semantia eval [--task headings|captions|attributions|lists|quotes] [DIRECTORY | --examples]
+const HELP: &str = "Usage: semantia eval [--task headings|captions|attributions|lists|quotes|ordinals|separators|definitions|footnotes] [DIRECTORY | --examples]
   Read one JSON case per file. Default task is headings.
   Use test-data/<task> if present, otherwise bundled examples.";
 
@@ -97,6 +97,19 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
         [s] if s == "--examples" || !s.starts_with('-') => Some(s.as_str()),
         _ => return Err(HELP.into()),
     };
+    macro_rules! passage {
+        ($name:literal, $classifier:ident) => {
+            run(
+                task,
+                data,
+                include_str!(concat!("../fixtures/", $name, ".json")),
+                |b: &semantia::Passage| {
+                    let d = semantia::$classifier.explain(b);
+                    (d.role, d.rules)
+                },
+            )
+        };
+    }
     match task {
         "headings" => run(
             task,
@@ -116,33 +129,13 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
                 (d.role, d.rules)
             },
         ),
-        "attributions" => run(
-            task,
-            data,
-            include_str!("../fixtures/attributions.json"),
-            |b: &semantia::Passage| {
-                let d = semantia::AttributionClassifier.explain(b);
-                (d.role, d.rules)
-            },
-        ),
-        "lists" => run(
-            task,
-            data,
-            include_str!("../fixtures/lists.json"),
-            |b: &semantia::Passage| {
-                let d = semantia::ListClassifier.explain(b);
-                (d.role, d.rules)
-            },
-        ),
-        "quotes" => run(
-            task,
-            data,
-            include_str!("../fixtures/quotes.json"),
-            |b: &semantia::Passage| {
-                let d = semantia::QuoteClassifier.explain(b);
-                (d.role, d.rules)
-            },
-        ),
+        "attributions" => passage!("attributions", AttributionClassifier),
+        "lists" => passage!("lists", ListClassifier),
+        "quotes" => passage!("quotes", QuoteClassifier),
+        "ordinals" => passage!("ordinals", HeadingOrdinalClassifier),
+        "separators" => passage!("separators", SeparatorClassifier),
+        "definitions" => passage!("definitions", DefinitionClassifier),
+        "footnotes" => passage!("footnotes", FootnoteClassifier),
         _ => Err(HELP.into()),
     }
 }

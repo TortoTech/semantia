@@ -1,0 +1,85 @@
+[
+  {
+    "id": "footnote-001",
+    "input": {
+      "tag": "aside",
+      "text": "1. Depths refer to low water.",
+      "evidence": {
+        "note_role": "footnote"
+      }
+    },
+    "expected": "footnote"
+  },
+  {
+    "id": "footnote-002",
+    "input": {
+      "tag": "li",
+      "text": "2. See the harbor log for May.",
+      "container": "ol",
+      "evidence": {
+        "note_role": "endnote"
+      }
+    },
+    "expected": "endnote"
+  },
+  {
+    "id": "footnote-003",
+    "input": {
+      "tag": "section",
+      "text": "Notes on coastal navigation",
+      "evidence": {
+        "note_role": "endnotes"
+      }
+    },
+    "expected": "note_section"
+  },
+  {
+    "id": "footnote-004",
+    "input": {
+      "tag": "p",
+      "text": "* Times are given in local time.",
+      "evidence": {
+        "note_target": true,
+        "backlink": true
+      }
+    },
+    "expected": "footnote"
+  },
+  {
+    "id": "footnote-005",
+    "input": {
+      "tag": "p",
+      "text": "3. The eastern pier",
+      "evidence": {
+        "note_target": true
+      }
+    },
+    "expected": "not_footnote"
+  },
+  {
+    "id": "footnote-006",
+    "input": {
+      "tag": "p",
+      "text": "Note: The tide turns at noon."
+    },
+    "expected": "not_footnote"
+  },
+  {
+    "id": "footnote-007",
+    "input": {
+      "tag": "li",
+      "text": "[1] M. Reed. Coastal Atlas.",
+      "container": "references"
+    },
+    "expected": "not_footnote"
+  },
+  {
+    "id": "footnote-008",
+    "input": {
+      "tag": "h2",
+      "text": "Notes",
+      "container": "notes"
+    },
+    "expected": "not_footnote"
+  }
+]

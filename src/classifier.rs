@@ -11,6 +11,10 @@ pub trait Classifier {
 }
 
 pub mod attribution;
+pub mod definition;
+pub mod footnote;
 pub mod list;
+pub mod ordinal;
 pub mod passage;
 pub mod quote;
+pub mod separator;

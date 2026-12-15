@@ -1,0 +1,105 @@
+[
+  {
+    "id": "ordinal-001",
+    "input": {
+      "tag": "h1",
+      "text": "Chapter 6",
+      "next": {
+        "tag": "h1",
+        "text": "A passage through the reef"
+      }
+    },
+    "expected": "heading_ordinal"
+  },
+  {
+    "id": "ordinal-002",
+    "input": {
+      "tag": "p",
+      "text": "第二部分",
+      "next": {
+        "tag": "h2",
+        "text": "沿岸的灯塔"
+      }
+    },
+    "expected": "heading_ordinal"
+  },
+  {
+    "id": "ordinal-003",
+    "input": {
+      "tag": "p",
+      "text": "IV",
+      "next": {
+        "tag": "h2",
+        "text": "The northern station"
+      }
+    },
+    "expected": "heading_ordinal"
+  },
+  {
+    "id": "ordinal-004",
+    "input": {
+      "tag": "p",
+      "text": "2.3",
+      "next": {
+        "tag": "p",
+        "text": "Reading a tide chart"
+      },
+      "evidence": {
+        "next_heading": true
+      }
+    },
+    "expected": "heading_ordinal"
+  },
+  {
+    "id": "ordinal-005",
+    "input": {
+      "tag": "p",
+      "text": "7",
+      "next": {
+        "tag": "p",
+        "text": "The boat returned before dawn."
+      }
+    },
+    "expected": "not_ordinal"
+  },
+  {
+    "id": "ordinal-006",
+    "input": {
+      "tag": "p",
+      "text": "24",
+      "next": {
+        "tag": "h2",
+        "text": "New bearings"
+      },
+      "evidence": {
+        "page_marker": true
+      }
+    },
+    "expected": "not_ordinal"
+  },
+  {
+    "id": "ordinal-007",
+    "input": {
+      "tag": "li",
+      "text": "3",
+      "container": "ol",
+      "next": {
+        "tag": "h3",
+        "text": "Equipment"
+      }
+    },
+    "expected": "not_ordinal"
+  },
+  {
+    "id": "ordinal-008",
+    "input": {
+      "tag": "h1",
+      "text": "第六章 海湾",
+      "next": {
+        "tag": "h2",
+        "text": "入海口"
+      }
+    },
+    "expected": "not_ordinal"
+  }
+]

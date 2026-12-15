@@ -106,7 +106,8 @@ function navigate(scroll) {
   $('#examples').hidden = graphMode;
   $('#rules').hidden = !graphMode;
   $('#status').hidden = graphMode;
-  for (const link of $('#tasks').children) {
+  $('#task-picker').value=task;
+  for (const link of document.querySelectorAll('#tasks a[data-task]')) {
     link.href=taskLink(link.dataset.task,graphMode);
     if (link.dataset.task===task) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

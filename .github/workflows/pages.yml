@@ -24,7 +24,7 @@ jobs:
       - name: Build the public report
         run: |
           mkdir -p target/pages/generated
-          cp docs/index.html docs/style.css docs/app.js docs/graph.js docs/graph.css docs/mark.svg docs/coast.svg target/pages/
+          cp docs/index.html docs/style.css docs/app.js docs/graph.js docs/graph.css docs/mark.svg docs/coast.svg docs/cove.svg target/pages/
           mkdir -p target/pages/vendor
           cp docs/vendor/dagre.min.js docs/vendor/LICENSE.txt target/pages/vendor/
           node --check target/pages/app.js

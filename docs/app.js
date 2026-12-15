@@ -3,14 +3,38 @@
 const $ = selector => document.querySelector(selector);
 let zh = (localStorage.getItem('language') || navigator.language).startsWith('zh');
 const tr = (en, cn) => zh ? cn : en;
-let report;
+let report, dataset;
+let task = 'headings';
+const isCaption = () => task === 'captions';
+const sourcePath = () => repo + '/blob/' + (dataset.commit || 'main') +
+  '/src/classifier/' + (isCaption() ? 'caption' : 'heading');
+const taskLink = (key, graph) => key === 'captions' ?
+  (graph ? '#captions/rules' : '#captions') : (graph ? '#rules' : '#examples');
 let filter = 'all';
 const theme = matchMedia('(prefers-color-scheme: dark)');
 const repo = 'https://github.com/TortoTech/semantia';
-const role = value => value === 'heading' ? tr('Heading', '标题') : tr('Paragraph', '正文');
+const roleNames = {
+  heading:['Heading','标题'], paragraph:['Paragraph','正文'],
+  figure_caption:['Figure caption','图题'], table_caption:['Table caption','表题'],
+  listing_caption:['Listing caption','代码题注'], generic_caption:['Caption','通用题注'],
+  not_caption:['Not a caption','非题注']
+};
+const role = value => roleNames[value] ? tr(...roleNames[value]) : value;
 const yes = value => value ? tr('Yes', '是') : tr('No', '否');
 const aligns = {left:'左对齐', right:'右对齐', center:'居中', justify:'两端对齐'};
 const names = {
+  'caption-001':['Native figure caption','原生图题'],
+  'caption-002':['Native table caption','原生表题'],
+  'caption-003':['Label below an image','图片下方的中文图题'],
+  'caption-004':['Label above an image','图片上方的英文图题'],
+  'caption-005':['Numbered table title','表格上方的编号表题'],
+  'caption-006':['Label above a listing','代码块上方的题注'],
+  'caption-007':['Unnumbered figure caption','无编号的图题'],
+  'caption-008':['Figure reference in prose','正文引用图片'],
+  'caption-009':['Table reference in prose','正文引用表格'],
+  'caption-010':['Image credit','图片来源'],
+  'caption-011':['Heading next to an image','图片旁的章节标题'],
+  'caption-012':['Prose below an image','图片下方的正文'],
   'example-001': ['Native chapter heading', '原生章标题'],
   'example-002': ['Native subheading', '原生小标题'],
   'example-003': ['Table of contents match', '目录匹配的段落'],
@@ -30,6 +54,21 @@ const context = {
   'example-008': '海浪不断冲刷岩石，在崖壁下方留下了深浅不一的凹槽。'
 };
 const ruleNames = {
+  native_table:['Native table caption','原生表格题注'],
+  native_figure:['Figure caption next to an image','原生题注与图片相邻'],
+  native_generic:['Native caption without an image','无相邻图片的原生题注'],
+  heading_or_toc:['Heading tag or TOC match','标题标签或目录匹配'],
+  credit:['Source, credit or note','来源、署名或附注'],
+  numbered:['Numbered label','编号标签'],
+  missing_image:['No adjacent image','没有相邻图片'],
+  strong_association:['Figure structure or caption styling','同一插图容器或题注样式'],
+  weak_association:['Insufficient association','关联依据不足'],
+  prose_reference:['Reference in running text','正文引用表达'],
+  wrong_object:['No matching adjacent object','相邻对象不匹配'],
+  matched_object:['Matching adjacent object','相邻对象匹配'],
+  table_label:['Table label','表格编号'],
+  listing_label:['Listing label','代码清单编号'],
+  figure_label:['Figure label','插图编号'],
   native_heading:['Native heading tag', '原生标题标签'],
   toc_match:['Matching TOC destination and text', '目录位置和文本均匹配'],
   caption_or_credit:['Caption or source label', '题注或来源标记'],
@@ -69,6 +108,27 @@ function setTheme() {
   $('#theme').setAttribute('aria-label', $('#theme').title);
 }
 
+// Illustrations are local to the page. Only the neighbor tags enter the classifier.
+function neighborPreview(neighbor) {
+  if (neighbor?.tag === 'img') {
+    const img = el('img','neighbor shore');
+    img.src='./cove.svg';
+    img.alt=tr('Adjacent coastal illustration','相邻海岸插图');
+    return img;
+  }
+  if (neighbor?.tag === 'table') {
+    const table=el('table','neighbor tides');
+    for (const values of [[tr('Time','时刻'),'06:00','12:00','18:00'],[tr('Height','潮位'),'1.2 m','3.8 m','1.4 m']]) {
+      const row=table.insertRow();
+      for (const cell of values) row.insertCell().textContent=cell;
+    }
+    return table;
+  }
+  if (neighbor?.tag === 'pre' || neighbor?.tag === 'code') {
+    return el('pre','neighbor snippet','def tidal_range(high, low):\n    return high - low');
+  }
+}
+
 function preview(c, original) {
   const data = c.input;
   const block = el('div', 'sample');
@@ -76,12 +136,18 @@ function preview(c, original) {
   if (original) label.append(el('code', '', '<' + data.tag + '>'));
   const text = el('div', original ? 'text' : 'text ' + c.actual, data.text);
   text.lang = /[\u3400-\u9fff]/.test(data.text) ? 'zh' : 'en';
-  if (original) {
+  if (original || c.actual === 'not_caption') {
     text.style.fontSize = data.font_size_ratio * 1.125 + 'rem';
     text.style.fontWeight = Math.round(400 + 300 * data.bold_ratio);
     text.style.textAlign = data.alignment;
   }
-  block.append(label, text);
+  block.append(label);
+  if (isCaption()) {
+    const before=neighborPreview(data.previous), after=neighborPreview(data.next);
+    if (before) block.append(before);
+    block.append(text);
+    if (after) block.append(after);
+  } else block.append(text);
   if (data.next_is_prose && context[c.id]) block.append(el('p','prose',context[c.id]));
   return block;
 }
@@ -104,7 +170,11 @@ function explanation(c) {
     [tr('Bold text','加粗比例'), Math.round(data.bold_ratio * 100) + '%'],
     [tr('Alignment','对齐方式'), zh ? aligns[data.alignment] : data.alignment],
     [tr('TOC match','目录匹配'), yes(data.toc_match)],
-    [tr('Followed by prose','后接正文'), yes(data.next_is_prose)]
+    ...(isCaption() ? [
+      [tr('Previous block','前一块'), data.previous ? '<'+data.previous.tag+'>' : '—'],
+      [tr('Next block','后一块'), data.next ? '<'+data.next.tag+'>' : '—'],
+      [tr('Shared figure','同一 figure 容器'), yes(data.shared_figure)]
+    ] : [[tr('Followed by prose','后接正文'), yes(data.next_is_prose)]])
   ];
   for (const [label, value] of features) dl.append(el('dt','',label), el('dd','',value));
   left.append(el('h3','',tr('Input features','输入特征')),dl);
@@ -155,7 +225,8 @@ function updateVisible() {
     const row = $('#cases').children[i];
     const status = c.expected === c.actual ? 'pass':'fail';
     const terms = [c.id, i+1, String(i+1).padStart(2,'0'), ...(names[c.id] || []),
-      c.input.text, c.input.tag, c.actual, role(c.actual), ...c.rules,
+      c.input.text, c.input.tag, c.input.previous?.tag, c.input.next?.tag, c.actual, role(c.actual), ...c.rules,
+      ...c.trace.flatMap(s => [s.rule,question(s.rule)]),
       ...c.rules.flatMap(r => ruleNames[r] || [])];
     row.hidden = (filter !== 'all' && filter !== status) ||
       !terms.join(' ').toLowerCase().includes(term);
@@ -208,12 +279,21 @@ function render() {
   $('#query').setAttribute('aria-label',$('#query').placeholder);
   $('#filters').setAttribute('aria-label',tr('Filter cases','筛选案例'));
   setTheme();
-  snapshot();
+  if (!isCaption()) snapshot();
   if (!report) return;
-  $('#version').textContent = 'v' + report.version;
-  if (report.commit) {
-    $('#commit').href = repo + '/commit/' + report.commit;
-    $('#commit').textContent = report.commit.slice(0,7);
+  $('#tasks').setAttribute('aria-label',tr('Classification task','分类任务'));
+  $('#compare').hidden=isCaption();
+  $('#classifier-source').href=sourcePath()+'.rs';
+  if (isCaption()) {
+    $('.intro h1').textContent=tr('Caption classification','题注识别评测');
+    $('.intro p').textContent=tr('Inspect how labels and neighboring images, tables and code affect the decision.',
+      '对照相邻的图片、表格和代码块，查看题注的判断依据。');
+    $('#rules h1').textContent=tr('Caption decisions','题注决策图');
+  }
+  $('#version').textContent = 'v' + dataset.version;
+  if (dataset.commit) {
+    $('#commit').href = repo + '/commit/' + dataset.commit;
+    $('#commit').textContent = dataset.commit.slice(0,7);
     $('#commit').hidden=false;
   }
   const n = report.cases.length;
@@ -243,14 +323,27 @@ $('#lang').onclick = () => {zh=!zh; localStorage.setItem('language',zh?'zh':'en'
 $('#query').oninput = updateVisible;
 initGraphControls();
 render();
-window.addEventListener('hashchange', () => navigate(true));
+function route() {
+  if (!dataset) return;
+  const key = /^#(?:captions(?:\/|$)|caption-)/.test(location.hash) ? 'captions' : 'headings';
+  if (task !== key || !report) {
+    task = key;
+    report = dataset.tasks[key];
+    diagram = undefined;
+    filter = 'all';
+    $('#query').value = '';
+    $('#cases').replaceChildren();
+    render();
+  }
+  navigate(true);
+}
+window.addEventListener('hashchange', route);
 fetch('./generated/results.json').then(r => {
   if (!r.ok) throw Error(r.status);
   return r.json();
 }).then(data => {
-  report = data;
-  render();
-  if (location.hash) navigate(true);
+  dataset = data;
+  route();
 }).catch(() => {
   $('#status').textContent = tr('Could not load the report. Refresh to retry.','报告加载失败，请刷新重试。');
 });

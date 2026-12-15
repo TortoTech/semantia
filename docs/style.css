@@ -126,8 +126,6 @@ dialog a{color:var(--teal);display:inline}
  .sample{padding:13px 16px 16px}.label{margin-bottom:8px}
  .text,.prose{font-size:16px}.text.heading{font-size:21px}
  .result{gap:12px;font-size:13px;min-height:44px}
- .result+details{margin-top:0;border-top:1px solid var(--line)}
- .result+details>summary{min-height:43px;width:100%}
  .facts{gap:17px}footer.wrap{font-size:12px;gap:10px}
  dialog{padding:14px}th,td{padding:7px 3px;font-size:12px;overflow-wrap:normal}
 }
@@ -136,3 +134,25 @@ dialog a{color:var(--teal);display:inline}
  #compare{white-space:nowrap;padding-right:5px}
  #lang,#theme,.github{min-width:27px}
 }
+#tasks{display:inline-flex;gap:3px;padding:3px;margin-top:22px;border:1px solid var(--line);background:var(--paper);border-radius:10px}
+#tasks a{border-radius:7px;padding:6px 18px;color:var(--muted);font-size:14px;font-weight:550}
+#tasks a:hover,#tasks a[aria-current]{color:var(--teal);background:var(--wash)}
+#tasks a[aria-current]{font-weight:650}
+#compare[hidden]+#lang{margin-left:auto}
+.neighbor{display:block;margin:12px auto 0}
+.label+.neighbor{margin:0 auto 12px}
+.shore{width:min(100%,288px);height:auto;border-radius:5px}
+.dark .shore{filter:brightness(.82)}
+.tides{display:table;width:min(100%,345px);border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tides td{white-space:normal;text-align:center;padding:7px 2px;border-bottom:1px solid color-mix(in srgb,var(--ink) 17%,transparent)}
+.tides td:first-child{text-align:left;font-weight:600}
+.snippet{background:var(--paper);padding:12px 15px}
+.text:is(.figure_caption,.table_caption,.listing_caption,.generic_caption){font-size:16px;font-weight:600;text-align:center;color:var(--teal)}
+@media(max-width:780px){
+ #tasks{margin-top:16px}
+ #tasks a{padding:5px 16px}
+ .badge{flex-shrink:0}
+ .result+details{margin-top:0;border-top:1px solid var(--line)}
+ .result+details>summary{min-height:43px;width:100%}
+}
+@media(max-width:365px){.tides{font-size:11px}.snippet{padding:9px;font-size:11px}}

@@ -1,5 +1,6 @@
 //! Classifiers choose their input granularity, from a single block to a chapter.
 
+pub mod caption;
 pub mod heading;
 
 pub trait Classifier {

@@ -1,0 +1,228 @@
+[
+  {
+    "id": "caption-001",
+    "input": {
+      "tag": "figcaption",
+      "text": "Figure 1. A sheltered cove",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 0.9,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": {
+        "tag": "img"
+      },
+      "next": {
+        "tag": "p"
+      },
+      "shared_figure": true
+    },
+    "expected": "figure_caption"
+  },
+  {
+    "id": "caption-002",
+    "input": {
+      "tag": "caption",
+      "text": "Table 1. Tide heights",
+      "bold_ratio": 1.0,
+      "font_size_ratio": 1,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": null,
+      "next": {
+        "tag": "table"
+      },
+      "shared_figure": false
+    },
+    "expected": "table_caption"
+  },
+  {
+    "id": "caption-003",
+    "input": {
+      "tag": "p",
+      "text": "图 2-1 岩石海岸",
+      "bold_ratio": 1.0,
+      "font_size_ratio": 1.2,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": {
+        "tag": "img"
+      },
+      "next": {
+        "tag": "p"
+      },
+      "shared_figure": false
+    },
+    "expected": "figure_caption"
+  },
+  {
+    "id": "caption-004",
+    "input": {
+      "tag": "p",
+      "text": "Figure 2.2 The eastern headland",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 1,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": {
+        "tag": "p"
+      },
+      "next": {
+        "tag": "img"
+      },
+      "shared_figure": false
+    },
+    "expected": "figure_caption"
+  },
+  {
+    "id": "caption-005",
+    "input": {
+      "tag": "p",
+      "text": "表 3-1 各时段的潮位",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "previous": {
+        "tag": "p"
+      },
+      "next": {
+        "tag": "table"
+      },
+      "shared_figure": false
+    },
+    "expected": "table_caption"
+  },
+  {
+    "id": "caption-006",
+    "input": {
+      "tag": "p",
+      "text": "Listing 1.2 Calculating tidal range",
+      "bold_ratio": 1.0,
+      "font_size_ratio": 0.95,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": {
+        "tag": "p"
+      },
+      "next": {
+        "tag": "pre"
+      },
+      "shared_figure": false
+    },
+    "expected": "listing_caption"
+  },
+  {
+    "id": "caption-007",
+    "input": {
+      "tag": "p",
+      "text": "退潮后的礁石",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 1,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": {
+        "tag": "img"
+      },
+      "next": {
+        "tag": "p"
+      },
+      "shared_figure": true
+    },
+    "expected": "figure_caption"
+  },
+  {
+    "id": "caption-008",
+    "input": {
+      "tag": "p",
+      "text": "Figure 2.2 shows the eastern headland at low tide.",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "previous": {
+        "tag": "p"
+      },
+      "next": {
+        "tag": "img"
+      },
+      "shared_figure": false
+    },
+    "expected": "not_caption"
+  },
+  {
+    "id": "caption-009",
+    "input": {
+      "tag": "p",
+      "text": "表 3-1 展示了一天中潮位的变化。",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "previous": {
+        "tag": "p"
+      },
+      "next": {
+        "tag": "table"
+      },
+      "shared_figure": false
+    },
+    "expected": "not_caption"
+  },
+  {
+    "id": "caption-010",
+    "input": {
+      "tag": "p",
+      "text": "来源：海岸观测站",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 0.85,
+      "alignment": "left",
+      "toc_match": false,
+      "previous": {
+        "tag": "img"
+      },
+      "next": {
+        "tag": "p"
+      },
+      "shared_figure": false
+    },
+    "expected": "not_caption"
+  },
+  {
+    "id": "caption-011",
+    "input": {
+      "tag": "h2",
+      "text": "Reading the shoreline",
+      "bold_ratio": 1.0,
+      "font_size_ratio": 1.3,
+      "alignment": "center",
+      "toc_match": false,
+      "previous": {
+        "tag": "img"
+      },
+      "next": {
+        "tag": "p"
+      },
+      "shared_figure": false
+    },
+    "expected": "not_caption"
+  },
+  {
+    "id": "caption-012",
+    "input": {
+      "tag": "p",
+      "text": "The tide had turned by the time we reached the rocks.",
+      "bold_ratio": 0.0,
+      "font_size_ratio": 1,
+      "alignment": "left",
+      "toc_match": false,
+      "previous": {
+        "tag": "img"
+      },
+      "next": {
+        "tag": "p"
+      },
+      "shared_figure": false
+    },
+    "expected": "not_caption"
+  }
+]

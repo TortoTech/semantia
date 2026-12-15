@@ -1,15 +1,18 @@
 # Semantia
 
 Semantia is a standalone Rust library and CLI for semantic classification
-and evaluation of digital books. The first classifier decides whether a
-single text block is a heading or a paragraph. It runs locally without AI.
+and evaluation of digital books. It evaluates heading recognition
+and caption recognition independently. Both run locally without AI.
 
-## Run the heading evaluation
+## Run an evaluation
 
 ```sh
 cargo run --locked -- eval
 cargo run --locked -- eval --examples
 cargo run --locked -- eval path/to/cases
+cargo run --locked -- eval --task captions
+cargo run --locked -- eval --task captions --examples
+cargo run --locked -- eval --task captions path/to/cases
 cargo test --locked
 ```
 
@@ -21,7 +24,7 @@ each expected and predicted role. On a mismatch it also prints the text,
 style, context and decisive rules. Exit codes are 0 for success, 1 for a
 mismatch and 2 for a usage or dataset error.
 
-## Add a local case
+## Add a local heading case
 
 Save one JSON object per file under `test-data/headings/` with a unique ID.
 
@@ -48,7 +51,7 @@ a positive font size relative to nearby body text, and `left`, `center`,
 destination and normalized label match. Set `next_is_prose` when ordinary
 body text follows. The expected role is `heading` or `paragraph`.
 
-## Classification
+## Heading classification
 
 Use `HeadingClassifier.classify(&block)` with the `Classifier` trait in
 scope to get a role, or `HeadingClassifier.explain(&block)` for the rules
@@ -58,14 +61,68 @@ credits and sentence endings, then checks for centered bold titles or
 uppercase labels followed by prose. It does not infer heading levels,
 join multiple blocks, parse EPUBs or compute CSS.
 
+## Caption classification
+
+Use `CaptionClassifier.classify(&input)` with a `CaptionInput` and the
+`Classifier` trait in scope. The result is one of `figure_caption`,
+`table_caption`, `listing_caption`, `generic_caption` or `not_caption`.
+Use `explain` for decisive rules and `trace` for every visited condition.
+A negative prediction leaves the block’s other roles undecided.
+
+Save one case per file in `test-data/captions/`. When the directory is
+absent or `--examples` is set, the caption task runs the 12 public cases
+in [fixtures/captions.json](fixtures/captions.json).
+
+```json
+{
+  "id": "listing-above-pre",
+  "input": {
+    "tag": "p",
+    "text": "Listing 1.2 Calculating tidal range",
+    "bold_ratio": 1.0,
+    "font_size_ratio": 0.95,
+    "alignment": "center",
+    "toc_match": false,
+    "previous": { "tag": "p" },
+    "next": { "tag": "pre" },
+    "shared_figure": false
+  },
+  "expected": "listing_caption"
+}
+```
+
+Supply the nearest effective block on each side, skipping empty wrappers.
+Omit a missing neighbor or use null. Use `p` for ordinary surrounding text.
+Use `img`, `table`, `pre`, `code` or `blockquote` for potential targets.
+Set `shared_figure` only for an image and text in the same figure container.
+The classifier never reads publisher classes or data attributes.
+
+* A nonempty HTML `caption` identifies a table caption. A `figcaption`
+  identifies a figure caption next to an image and a generic caption otherwise.
+* Heading tags, verified TOC matches, and explicit credit or note prefixes
+  protect ordinary candidates from being assigned a caption role.
+* A numbered label needs a matching neighbor. Common references in running
+  text such as “Figure 1 shows” are excluded. A listing label does not
+  classify its target as code or identify a programming language.
+* An unnumbered paragraph needs an adjacent image and at most 80 characters.
+  It must either share a figure container or be centered at up to 0.95× body
+  size without final sentence punctuation. These thresholds are initial
+  heuristics. The classifier does not attach or merge blocks.
+
 Keep real book excerpts and source notes under `test-data/`. Git and
 Cargo packaging exclude this directory. Use synthetic inputs for public tests.
 
 ## [Explore the evaluation on GitHub Pages](https://tortotech.github.io/semantia/)
 
+Switch between [headings](https://tortotech.github.io/semantia/#examples)
+and [captions](https://tortotech.github.io/semantia/#captions).
+The public JSON groups the cases and graph for each task under
+`tasks.headings` and `tasks.captions`. The displayed map, tide data and
+code are illustrations. Only the features in each case enter classification.
+
 Compare the original styling with the predicted role, filter cases by
 outcome and expand the input, matched rules or raw JSON. The page is available
-in English and Simplified Chinese. Its Torto v0.11.1 comparison is a historical
+in English and Simplified Chinese. The heading page’s Torto v0.11.1 comparison is a historical
 check of eight private EPUB samples, separate from the synthetic evaluation.
 
 To preview the site from the repository root, run
@@ -84,13 +141,16 @@ A changed prediction appears on the page even if it fails the test.
 ## [Decision graph](https://tortotech.github.io/semantia/#rules)
 
 Choose a case to highlight the path it took. Select a node for its condition,
-Rust source, execution counts and cases on each branch. From the cases view,
+Rust source and observations for each case on either branch. From the cases view,
 expand a decision path to inspect observations and thresholds in order.
 [Example 004](https://tortotech.github.io/semantia/#rules/example-004/larger_font)
 shows the font size check.
 
-The graph in `src/classifier/heading/graph.rs` drives classification and
-report generation. `HeadingClassifier.trace(&block)` returns the decision
+[Listing example](https://tortotech.github.io/semantia/#captions/rules/caption-006/numbered)
+shows the numbered caption branch.
+
+The graphs in `src/classifier/{heading,caption}/graph.rs` drive classification
+and report generation. `HeadingClassifier.trace(&block)` returns the decision
 and the steps actually evaluated. Normal classification and `explain` skip
 trace collection. A false condition can be part of a correct prediction.
 An early return leaves subsequent steps unvisited.

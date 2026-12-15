@@ -65,3 +65,41 @@ where
     }
     report
 }
+
+/// Common validation for CLI datasets and the published regression report.
+pub trait SampleInput {
+    fn style_ratios(&self) -> (f32, f32);
+}
+impl SampleInput for crate::Block {
+    fn style_ratios(&self) -> (f32, f32) {
+        (self.bold_ratio, self.font_size_ratio)
+    }
+}
+impl SampleInput for crate::CaptionInput {
+    fn style_ratios(&self) -> (f32, f32) {
+        (self.bold_ratio, self.font_size_ratio)
+    }
+}
+
+pub fn validate<I: SampleInput, P>(cases: &[Case<I, P>]) -> Result<(), String> {
+    if cases.is_empty() {
+        return Err("no JSON cases found".into());
+    }
+    let mut ids = std::collections::HashSet::new();
+    for case in cases {
+        if case.id.trim().is_empty() || case.id.chars().any(char::is_control) {
+            return Err("expected a nonempty, single-line case ID".into());
+        }
+        if !ids.insert(&case.id) {
+            return Err(format!("duplicate case ID {}", case.id));
+        }
+        let (bold, size) = case.input.style_ratios();
+        if !(0.0..=1.0).contains(&bold) || !size.is_finite() || size <= 0.0 {
+            return Err(format!(
+                "{}: expected bold_ratio in [0,1] and positive font_size_ratio",
+                case.id
+            ));
+        }
+    }
+    Ok(())
+}

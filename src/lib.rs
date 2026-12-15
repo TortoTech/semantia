@@ -5,5 +5,8 @@ pub mod document;
 pub mod eval;
 
 pub use classifier::Classifier;
+pub use classifier::caption::{
+    CaptionClassifier, CaptionInput, CaptionRole, CaptionTag, Neighbor, NeighborTag,
+};
 pub use classifier::heading::{Decision, HeadingClassifier, Role};
 pub use document::{Alignment, Block, Tag};

@@ -2,6 +2,18 @@
 
 // Labels are translations. Nodes, transitions, evidence and outcomes come from Rust.
 const questions = {
+  native_table:['Native table caption?','原生表题？'],
+  native_figure:['Figcaption by image?','原生图题紧邻图片？'],
+  native_generic:['Other figcaption?','其他原生题注？'],
+  heading_or_toc:['Heading or TOC match?','标题或目录匹配？'],
+  credit:['Credit or note?','来源或附注？'],
+  numbered:['Numbered label?','有题注编号？'],
+  missing_image:['No adjacent image?','缺少相邻图片？'],
+  strong_association:['Structure or style?','结构或样式支持？'],
+  prose_reference:['Prose reference?','正文引用？'],
+  wrong_object:['Object mismatch?','相邻对象不匹配？'],
+  table_label:['Table number?','表格编号？'],
+  listing_label:['Listing number?','代码清单编号？'],
   empty: ['Empty text?', '文本为空？'],
   native_heading: ['Native heading?', '原生标题？'],
   toc_match: ['TOC match?', '目录匹配？'],
@@ -23,10 +35,23 @@ const numId = n => String(n + 1).padStart(2, '0');
 const caseLabel = c => names[c.id] ? tr(...names[c.id]) : c.id;
 const caseName = c => numId(report.cases.indexOf(c)) + ' · ' + caseLabel(c);
 
+function neighborTags(v) {
+  return [v.previous,v.next].map(tag => tag ? '<'+tag+'>' : '—').join(' · ');
+}
 function evidence(step) {
   const v = step.actual;
   switch (step.rule) {
     case 'empty': return v.length + tr(' characters',' 个字符');
+    case 'native_figure': return '<'+v.tag+'> · '+ (v.image ? tr('Image','有图片') : tr('No image','无图片'));
+    case 'heading_or_toc': return '<'+v.tag+'>'+(v.toc_match ? tr(' · TOC',' · 目录') : '');
+    case 'numbered': case 'table_label': case 'listing_label': return v.label || tr('None','无编号');
+    case 'missing_image': return neighborTags(v);
+    case 'strong_association': return (v.shared ? '<figure>' : (zh ? aligns[v.alignment] : v.alignment)+' · '+num(v.size)+'×') +
+      ' · '+v.length+tr(' chars',' 字符')+' · “'+v.last+'”';
+    case 'prose_reference': return v.suffix ? '“'+v.suffix+'”' : tr('Label only','仅编号');
+    case 'wrong_object': return v.label+' · '+neighborTags(v.neighbors);
+    case 'credit': return '“'+v.prefix+'”';
+    case 'native_table': case 'native_generic':
     case 'native_heading': return '<' + v.tag + '>';
     case 'toc_match': return tr('TOC match ', '目录匹配 ') + yes(v.toc_match);
     case 'caption_or_credit': return '“' + v.prefix + '”';
@@ -46,7 +71,7 @@ function evidence(step) {
 }
 
 function graphLink(c, id) {
-  return '#rules/' + (c?.id || 'all') + '/' + id;
+  return taskLink(task,true) + '/' + (c?.id || 'all') + '/' + id;
 }
 
 function pathList(c) {
@@ -74,14 +99,20 @@ function pathList(c) {
 
 function navigate(scroll) {
   if (!report) return;
-  const [view, caseId, nodeId] = location.hash.slice(1).split('/');
+  const [view, caseId, nodeId] = location.hash.slice(1).replace(/^captions\//,'').split('/');
   const graphMode = view === 'rules';
   const wasGraph = !$('#rules').hidden;
   $('#examples').hidden = graphMode;
   $('#rules').hidden = !graphMode;
   $('#status').hidden = graphMode;
-  for (const link of $('#views').children) {
-    if (link.hash === (graphMode ? '#rules' : '#examples')) link.setAttribute('aria-current','page');
+  for (const link of $('#tasks').children) {
+    link.href=taskLink(link.dataset.task,graphMode);
+    if (link.dataset.task===task) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
+  for (const [i,link] of [...$('#views').children].entries()) {
+    link.href=taskLink(task,i===1);
+    if ((i===1)===graphMode) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
   }
   document.title = 'Semantia · ' + $(graphMode ? '#rules h1' : '.intro h1').textContent;
@@ -132,6 +163,25 @@ function coverage(stats) {
 
 function condition(id) {
   const v = report.graph.limits;
+  if (isCaption()) {
+    const captions = {
+      empty:['No text remains after trimming whitespace.','去掉首尾空白后没有文本。'],
+      native_table:['A caption element names its enclosing table.','原生 caption 元素标注所属表格。'],
+      native_figure:['A figcaption is next to an image.','原生 figcaption 与图片相邻。'],
+      native_generic:['Keep a figcaption without a neighboring image as a generic caption.','没有相邻图片的 figcaption 保留为通用题注。'],
+      heading_or_toc:['A heading tag or a verified TOC match takes priority.','优先保护 h1–h6 和目录位置、文字均匹配的标题。'],
+      credit:['Identify explicit source, credit and note prefixes.','检查明确的来源、署名或附注前缀。'],
+      numbered:['The text starts with a figure, table or listing label and a number.','开头是图、表或代码清单标签，且紧跟编号。'],
+      missing_image:['An unnumbered paragraph needs an adjacent image.','无编号的普通段落需要紧邻图片。'],
+      strong_association:['Up to '+v.max_unlabelled+' characters. Requires a shared figure or centered text at most '+v.small_size+'× body size without final sentence punctuation.',
+        '不超过 '+v.max_unlabelled+' 字符。与图片同属 figure，或居中、字号不超过正文的 '+v.small_size+' 倍且无句末标点。'],
+      prose_reference:['Check for prose cues after the number, such as “shows” or “illustrates”.','检查编号后的“展示了”“所示”“shows”等正文引用表达。'],
+      wrong_object:['A figure needs an image, a table needs a table, and a listing needs pre, code or blockquote on either side.','图题需相邻图片，表题需相邻表格，代码题注需相邻 pre、code 或 blockquote。'],
+      table_label:['The matched label identifies a table.','已匹配的编号以表格标签开头。'],
+      listing_label:['A listing label identifies a code example. The remaining labels identify figures.','检查是否为代码清单编号，其余已匹配的编号为图号。']
+    };
+    return tr(...captions[id]);
+  }
   const explanations = {
     empty: ['No text remains after trimming whitespace.', '去掉首尾空白后没有文本。'],
     native_heading: ['The source tag is h1 through h6.', '原始标签是 h1 到 h6 之一。'],
@@ -156,6 +206,8 @@ function condition(id) {
 function shortEvidence(step) {
   const v = step.actual;
   switch (step.rule) {
+    case 'wrong_object': return neighborTags(v.neighbors);
+    case 'strong_association': return v.shared ? '<figure>' : (zh ? aligns[v.alignment] : v.alignment)+' · '+num(v.size)+'×';
     case 'empty': return v.length + tr(' chars',' 字符');
     case 'toc_match': return v.toc_match ? tr('Matched','匹配') : tr('Unmatched','不匹配');
     case 'sentence_ending': return '“' + v.last + '”';
@@ -178,7 +230,7 @@ function inspector(node, c, groups) {
   const title = el('div','rule-title');
   const source = el('a','source');
   source.append(icon('code'));
-  source.href = repo + '/blob/' + (report.commit || 'main') + '/src/classifier/heading/graph.rs#L' + node.line;
+  source.href = sourcePath() + '/graph.rs#L' + node.line;
   source.target = '_blank';
   source.rel = 'noopener';
   source.title = tr('View Rust implementation','查看 Rust 实现');
@@ -237,13 +289,20 @@ function layout(compact) {
   }
   // Reserve space on the right for the affirmative exits.
   const width = graph.graph().width + (compact ? 28 : 200);
-  // On narrow screens a fork leaves no room for a result between the lanes.
-  // Give those exits an extra half rank below their test.
+  // Place a side exit below the node if the adjacent lane or chart edge
+  // would cut through the result. A fork can have unequal branch depths.
   const crowdedRanks = new Set();
   for (const node of report.graph.nodes) {
     const point = graph.node(node.id);
-    point.below = compact && (!!node.yes.end !== !!node.no.end) &&
-      graph.nodes().some(id => id !== node.id && graph.node(id).y === point.y);
+    const direction = node.yes.end ? 1 : -1;
+    const outer = point.x + direction * ((compact ? 160 : 196) + endW/2);
+    const blocked = graph.nodes().some(id => {
+      const peer = graph.node(id);
+      return peer.y === point.y && (peer.x-point.x)*direction > 0 &&
+        (peer.x-outer)*direction < W/2+8;
+    });
+    const edge = outer + (compact ? 14 : 32);
+    point.below = (!!node.yes.end !== !!node.no.end) && (blocked || edge < 0 || edge > width);
     if (point.below) crowdedRanks.add(point.y);
   }
   for (const id of graph.nodes()) {
@@ -402,6 +461,12 @@ function drawGraph(c, selected, fresh, scroll) {
     if (line.getComputedTextLength() > W-16) {
       line.setAttribute('textLength',W-16);
       line.setAttribute('lengthAdjust','spacingAndGlyphs');
+    }
+  }
+  for (const label of canvas.querySelectorAll('.exit text')) {
+    if (label.getComputedTextLength() > diagram.endW-10) {
+      label.setAttribute('textLength',diagram.endW-10);
+      label.setAttribute('lengthAdjust','spacingAndGlyphs');
     }
   }
   if (fresh) zoomTo(fitScale(),true);

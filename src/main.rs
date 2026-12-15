@@ -1,19 +1,18 @@
-use std::{collections::HashSet, env, error::Error, fs, path::Path, process::ExitCode};
+use std::{env, error::Error, fs, path::Path, process::ExitCode};
 
 use semantia::{
-    Block, HeadingClassifier, Role,
-    eval::{Case, Report},
+    Block, CaptionClassifier, CaptionInput, HeadingClassifier,
+    eval::{Case, Report, SampleInput, validate},
 };
 
-type Sample = Case<Block, Role>;
+use serde::{Serialize, de::DeserializeOwned};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const LOCAL: &str = "test-data/headings";
-const HELP: &str = "Usage: semantia eval [DIRECTORY | --examples]
-  Read one JSON case per file from DIRECTORY.
-  By default, use test-data/headings if present, otherwise bundled examples.";
+const HELP: &str = "Usage: semantia eval [--task headings|captions] [DIRECTORY | --examples]
+  Read one JSON case per file. Default task is headings.
+  Use test-data/<task> if present, otherwise bundled examples.";
 
-fn load_directory(dir: &Path) -> Result<Vec<Sample>> {
+fn load_directory<T: DeserializeOwned>(dir: &Path) -> Result<Vec<T>> {
     let mut paths = fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
         .map(|entry| entry.map(|e| e.path()))
@@ -28,48 +27,32 @@ fn load_directory(dir: &Path) -> Result<Vec<Sample>> {
     Ok(cases)
 }
 
-fn validate(cases: &[Sample]) -> Result<()> {
-    if cases.is_empty() {
-        return Err("no JSON cases found".into());
-    }
-    let mut ids = HashSet::new();
-    for case in cases {
-        if case.id.trim().is_empty() || case.id.chars().any(char::is_control) {
-            return Err("expected a nonempty, single-line case ID".into());
-        }
-        if !ids.insert(&case.id) {
-            return Err(format!("duplicate case ID {}", case.id).into());
-        }
-        if !(0.0..=1.0).contains(&case.input.bold_ratio)
-            || !case.input.font_size_ratio.is_finite()
-            || case.input.font_size_ratio <= 0.0
-        {
-            return Err(format!(
-                "{}: expected bold_ratio in [0,1] and positive font_size_ratio",
-                case.id
-            )
-            .into());
-        }
-    }
-    Ok(())
-}
-
-fn run(dataset: Option<&str>) -> Result<ExitCode> {
+fn run<I, P>(
+    task: &str,
+    dataset: Option<&str>,
+    fixtures: &str,
+    explain: impl Fn(&I) -> (P, &'static [&'static str]),
+) -> Result<ExitCode>
+where
+    I: DeserializeOwned + SampleInput + Serialize,
+    P: DeserializeOwned + Copy + PartialEq + std::fmt::Debug,
+{
+    let local = format!("test-data/{task}");
     let dir = match dataset {
         Some("--examples") => None,
         Some(name) => Some(name),
-        None => Path::new(LOCAL).try_exists()?.then_some(LOCAL),
+        None => Path::new(&local).try_exists()?.then_some(local.as_str()),
     };
-    let cases: Vec<Sample> = match dir {
+    let cases: Vec<Case<I, P>> = match dir {
         Some(name) => load_directory(Path::new(name))?,
-        None => serde_json::from_str(include_str!("../fixtures/headings.json"))?,
+        None => serde_json::from_str(fixtures)?,
     };
     validate(&cases)?;
     println!(
-        "Semantia · Heading evaluation · {}\n",
+        "Semantia · {task} evaluation · {}\n",
         dir.unwrap_or("bundled examples")
     );
-    println!("{:<18} {:<12} {:<12} Result", "ID", "Expected", "Actual");
+    println!("{:<18} {:<16} {:<16} Result", "ID", "Expected", "Actual");
     let mut report = Report::default();
     for Case {
         id,
@@ -77,10 +60,9 @@ fn run(dataset: Option<&str>) -> Result<ExitCode> {
         expected,
     } in cases
     {
-        let decision = HeadingClassifier.explain(&input);
-        let actual = decision.role;
+        let (actual, rules) = explain(&input);
         print!(
-            "{id:<18} {:<12} {:<12} ",
+            "{id:<18} {:<16} {:<16} ",
             format!("{expected:?}"),
             format!("{actual:?}")
         );
@@ -88,17 +70,8 @@ fn run(dataset: Option<&str>) -> Result<ExitCode> {
             println!("PASS");
         } else {
             println!("FAIL");
-            println!("  Text: {:?}", input.text);
-            println!(
-                "  {:?} · bold {:.0}% · size {:.2}x · {:?} · TOC match {} · followed by prose {}",
-                input.tag,
-                input.bold_ratio * 100.0,
-                input.font_size_ratio,
-                input.alignment,
-                input.toc_match,
-                input.next_is_prose
-            );
-            println!("  Rules: {}", decision.rules.join(", "));
+            println!("  Input: {}", serde_json::to_string(&input)?);
+            println!("  Rules: {}", rules.join(", "));
         }
     }
     let passed = report.total - report.mismatches.len();
@@ -114,13 +87,46 @@ fn run(dataset: Option<&str>) -> Result<ExitCode> {
     })
 }
 
+fn dispatch(args: &[String]) -> Result<ExitCode> {
+    let (task, rest) = match args {
+        [flag, task, rest @ ..] if flag == "--task" => (task.as_str(), rest),
+        _ => ("headings", args),
+    };
+    let data = match rest {
+        [] => None,
+        [s] if s == "--examples" || !s.starts_with('-') => Some(s.as_str()),
+        _ => return Err(HELP.into()),
+    };
+    match task {
+        "headings" => run(
+            task,
+            data,
+            include_str!("../fixtures/headings.json"),
+            |b: &Block| {
+                let d = HeadingClassifier.explain(b);
+                (d.role, d.rules)
+            },
+        ),
+        "captions" => run(
+            task,
+            data,
+            include_str!("../fixtures/captions.json"),
+            |b: &CaptionInput| {
+                let d = CaptionClassifier.explain(b);
+                (d.role, d.rules)
+            },
+        ),
+        _ => Err(HELP.into()),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     match args.as_slice() {
         [] => println!("{HELP}"),
         [arg] if matches!(arg.as_str(), "--help" | "-h") => println!("{HELP}"),
-        [cmd, rest @ ..] if cmd == "eval" && rest.len() <= 1 => {
-            return run(rest.first().map(String::as_str)).unwrap_or_else(|e| {
+        [cmd, rest @ ..] if cmd == "eval" => {
+            return dispatch(rest).unwrap_or_else(|e| {
                 eprintln!("Evaluation error: {e}");
                 ExitCode::from(2)
             });

@@ -68,7 +68,28 @@ where
 
 /// Common validation for CLI datasets and the published regression report.
 pub trait SampleInput {
-    fn style_ratios(&self) -> (f32, f32);
+    fn style_ratios(&self) -> (f32, f32) {
+        (0.0, 1.0)
+    }
+    fn validate_input(&self) -> Result<(), String> {
+        let (bold, size) = self.style_ratios();
+        if !(0.0..=1.0).contains(&bold) || !size.is_finite() || size <= 0.0 {
+            return Err("expected bold_ratio in [0,1] and positive font_size_ratio".into());
+        }
+        Ok(())
+    }
+}
+impl SampleInput for crate::Passage {
+    fn validate_input(&self) -> Result<(), String> {
+        for inset in std::iter::once(self.inset_px)
+            .chain(self.previous.iter().chain(&self.next).map(|p| p.inset_px))
+        {
+            if !inset.is_finite() || inset < 0.0 {
+                return Err("expected finite nonnegative inset_px".into());
+            }
+        }
+        Ok(())
+    }
 }
 impl SampleInput for crate::Block {
     fn style_ratios(&self) -> (f32, f32) {
@@ -93,13 +114,9 @@ pub fn validate<I: SampleInput, P>(cases: &[Case<I, P>]) -> Result<(), String> {
         if !ids.insert(&case.id) {
             return Err(format!("duplicate case ID {}", case.id));
         }
-        let (bold, size) = case.input.style_ratios();
-        if !(0.0..=1.0).contains(&bold) || !size.is_finite() || size <= 0.0 {
-            return Err(format!(
-                "{}: expected bold_ratio in [0,1] and positive font_size_ratio",
-                case.id
-            ));
-        }
+        case.input
+            .validate_input()
+            .map_err(|e| format!("{}: {e}", case.id))?;
     }
     Ok(())
 }

@@ -9,3 +9,8 @@ pub trait Classifier {
 
     fn classify(&self, input: &Self::Input) -> Self::Prediction;
 }
+
+pub mod attribution;
+pub mod list;
+pub mod passage;
+pub mod quote;

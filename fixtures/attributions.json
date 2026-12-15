@@ -1,0 +1,98 @@
+[
+  {
+    "id": "attribution-001",
+    "input": {
+      "tag": "p",
+      "text": "Source: Coastal Survey",
+      "previous": {
+        "tag": "img"
+      }
+    },
+    "expected": "media_source"
+  },
+  {
+    "id": "attribution-002",
+    "input": {
+      "tag": "p",
+      "text": "资料来源：海港观测站",
+      "previous": {
+        "tag": "table"
+      }
+    },
+    "expected": "media_source"
+  },
+  {
+    "id": "attribution-003",
+    "input": {
+      "tag": "p",
+      "text": "— Mira Bell",
+      "alignment": "right",
+      "container": "blockquote",
+      "previous": {
+        "tag": "p",
+        "text": "Every tide leaves a new shoreline."
+      }
+    },
+    "expected": "quote_credit"
+  },
+  {
+    "id": "attribution-004",
+    "input": {
+      "tag": "p",
+      "text": "——林舟",
+      "alignment": "right",
+      "previous": {
+        "tag": "p",
+        "text": "潮水退去，礁石之间留下了一片片浅水。",
+        "inset_px": 24
+      }
+    },
+    "expected": "quote_credit"
+  },
+  {
+    "id": "attribution-005",
+    "input": {
+      "tag": "p",
+      "text": "图 3-1 岩石之间的潮池",
+      "previous": {
+        "tag": "img"
+      }
+    },
+    "expected": "not_attribution"
+  },
+  {
+    "id": "attribution-006",
+    "input": {
+      "tag": "p",
+      "text": "注：观测时间为当地时间。",
+      "previous": {
+        "tag": "table"
+      }
+    },
+    "expected": "not_attribution"
+  },
+  {
+    "id": "attribution-007",
+    "input": {
+      "tag": "p",
+      "text": "© Coast Press 2025",
+      "next": {
+        "tag": "p",
+        "text": "All rights reserved."
+      }
+    },
+    "expected": "not_attribution"
+  },
+  {
+    "id": "attribution-008",
+    "input": {
+      "tag": "p",
+      "text": "— I brought a map.",
+      "previous": {
+        "tag": "p",
+        "text": "— Did you pack the compass?"
+      }
+    },
+    "expected": "not_attribution"
+  }
+]

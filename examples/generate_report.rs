@@ -1,7 +1,7 @@
 //! Only public, embedded examples are eligible for publication.
 use semantia::{
     Block, CaptionClassifier, CaptionInput, HeadingClassifier,
-    classifier::{caption, heading},
+    classifier::{attribution, caption, heading, list, quote},
     eval::{Case, SampleInput, validate},
 };
 use serde::{Serialize, de::DeserializeOwned};
@@ -44,10 +44,34 @@ fn main() -> Result<(), Box<dyn Error>> {
             (d.role, d.rules, s)
         },
     )?;
+    let attributions = task(
+        include_str!("../fixtures/attributions.json"),
+        json!({"entry":attribution::NODES[0].id,"nodes":attribution::NODES,"limits":{}}),
+        |b: &semantia::Passage| {
+            let (d, s) = semantia::AttributionClassifier.trace(b);
+            (d.role, d.rules, s)
+        },
+    )?;
+    let lists = task(
+        include_str!("../fixtures/lists.json"),
+        json!({"entry":list::NODES[0].id,"nodes":list::NODES,"limits":{}}),
+        |b: &semantia::Passage| {
+            let (d, s) = semantia::ListClassifier.trace(b);
+            (d.role, d.rules, s)
+        },
+    )?;
+    let quotes = task(
+        include_str!("../fixtures/quotes.json"),
+        json!({"entry":quote::NODES[0].id,"nodes":quote::NODES,"limits":{}}),
+        |b: &semantia::Passage| {
+            let (d, s) = semantia::QuoteClassifier.trace(b);
+            (d.role, d.rules, s)
+        },
+    )?;
     let report = json!({
         "version":env!("CARGO_PKG_VERSION"),
         "commit":std::env::var("GITHUB_SHA").ok(),
-        "tasks":{"headings":headings,"captions":captions},
+        "tasks":{"headings":headings,"captions":captions,"attributions":attributions,"lists":lists,"quotes":quotes},
     });
     println!("{}", serde_json::to_string_pretty(&report)?);
     Ok(())

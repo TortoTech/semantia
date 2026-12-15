@@ -1,0 +1,104 @@
+[
+  {
+    "id": "list-001",
+    "input": {
+      "tag": "li",
+      "text": "Check the tide chart.",
+      "container": "ol",
+      "next": {
+        "tag": "li",
+        "text": "Pack a compass."
+      }
+    },
+    "expected": "ordered"
+  },
+  {
+    "id": "list-002",
+    "input": {
+      "tag": "li",
+      "text": "防水手套",
+      "container": "ul",
+      "previous": {
+        "tag": "li",
+        "text": "雨衣"
+      }
+    },
+    "expected": "unordered"
+  },
+  {
+    "id": "list-003",
+    "input": {
+      "tag": "p",
+      "text": "1. Check the forecast",
+      "next": {
+        "tag": "p",
+        "text": "2. Choose a route"
+      }
+    },
+    "expected": "ordered"
+  },
+  {
+    "id": "list-004",
+    "input": {
+      "tag": "p",
+      "text": "• Field notebook",
+      "previous": {
+        "tag": "p",
+        "text": "• Hand lens"
+      },
+      "next": {
+        "tag": "p",
+        "text": "• Pencil"
+      }
+    },
+    "expected": "unordered"
+  },
+  {
+    "id": "list-005",
+    "input": {
+      "tag": "p",
+      "text": "一、标出潮线",
+      "next": {
+        "tag": "p",
+        "text": "二、测量水深"
+      }
+    },
+    "expected": "ordered"
+  },
+  {
+    "id": "list-006",
+    "input": {
+      "tag": "p",
+      "text": "1. The outer bay",
+      "next": {
+        "tag": "p",
+        "text": "We left before dawn."
+      }
+    },
+    "expected": "not_list"
+  },
+  {
+    "id": "list-007",
+    "input": {
+      "tag": "p",
+      "text": "2.1 潮间带",
+      "next": {
+        "tag": "p",
+        "text": "2.2 海蚀崖"
+      }
+    },
+    "expected": "not_list"
+  },
+  {
+    "id": "list-008",
+    "input": {
+      "tag": "p",
+      "text": "— I brought a map.",
+      "previous": {
+        "tag": "p",
+        "text": "— Did you pack the compass?"
+      }
+    },
+    "expected": "not_list"
+  }
+]

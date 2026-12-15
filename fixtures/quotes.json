@@ -1,0 +1,95 @@
+[
+  {
+    "id": "quote-001",
+    "input": {
+      "tag": "p",
+      "text": "Every tide leaves a new shoreline.",
+      "container": "blockquote",
+      "next": {
+        "tag": "p",
+        "text": "— Mira Bell",
+        "alignment": "right"
+      }
+    },
+    "expected": "quote"
+  },
+  {
+    "id": "quote-002",
+    "input": {
+      "tag": "blockquote",
+      "text": "A quiet harbor remembers every storm."
+    },
+    "expected": "quote"
+  },
+  {
+    "id": "quote-003",
+    "input": {
+      "tag": "p",
+      "text": "Read the water before you launch.",
+      "inset_px": 32,
+      "next": {
+        "tag": "p",
+        "text": "— A. North",
+        "alignment": "right"
+      }
+    },
+    "expected": "quote"
+  },
+  {
+    "id": "quote-004",
+    "input": {
+      "tag": "p",
+      "text": "潮水退去，礁石之间留下了一片片浅水。",
+      "inset_px": 24,
+      "next": {
+        "tag": "p",
+        "text": "——林舟",
+        "alignment": "right"
+      }
+    },
+    "expected": "quote"
+  },
+  {
+    "id": "quote-005",
+    "input": {
+      "tag": "p",
+      "text": "— Mira Bell",
+      "container": "blockquote",
+      "alignment": "right",
+      "previous": {
+        "tag": "p",
+        "text": "Every tide leaves a new shoreline."
+      }
+    },
+    "expected": "not_quote"
+  },
+  {
+    "id": "quote-006",
+    "input": {
+      "tag": "pre",
+      "text": "level = high - low"
+    },
+    "expected": "undecided"
+  },
+  {
+    "id": "quote-007",
+    "input": {
+      "tag": "p",
+      "text": "“When do we sail?” she asked."
+    },
+    "expected": "not_quote"
+  },
+  {
+    "id": "quote-008",
+    "input": {
+      "tag": "p",
+      "text": "The boat returned at sunset.",
+      "inset_px": 16,
+      "next": {
+        "tag": "p",
+        "text": "We unloaded the nets."
+      }
+    },
+    "expected": "not_quote"
+  }
+]

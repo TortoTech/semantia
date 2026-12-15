@@ -8,7 +8,7 @@ use semantia::{
 use serde::{Serialize, de::DeserializeOwned};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-const HELP: &str = "Usage: semantia eval [--task headings|captions] [DIRECTORY | --examples]
+const HELP: &str = "Usage: semantia eval [--task headings|captions|attributions|lists|quotes] [DIRECTORY | --examples]
   Read one JSON case per file. Default task is headings.
   Use test-data/<task> if present, otherwise bundled examples.";
 
@@ -113,6 +113,33 @@ fn dispatch(args: &[String]) -> Result<ExitCode> {
             include_str!("../fixtures/captions.json"),
             |b: &CaptionInput| {
                 let d = CaptionClassifier.explain(b);
+                (d.role, d.rules)
+            },
+        ),
+        "attributions" => run(
+            task,
+            data,
+            include_str!("../fixtures/attributions.json"),
+            |b: &semantia::Passage| {
+                let d = semantia::AttributionClassifier.explain(b);
+                (d.role, d.rules)
+            },
+        ),
+        "lists" => run(
+            task,
+            data,
+            include_str!("../fixtures/lists.json"),
+            |b: &semantia::Passage| {
+                let d = semantia::ListClassifier.explain(b);
+                (d.role, d.rules)
+            },
+        ),
+        "quotes" => run(
+            task,
+            data,
+            include_str!("../fixtures/quotes.json"),
+            |b: &semantia::Passage| {
+                let d = semantia::QuoteClassifier.explain(b);
                 (d.role, d.rules)
             },
         ),

@@ -156,3 +156,21 @@ dialog a{color:var(--teal);display:inline}
  .result+details>summary{min-height:43px;width:100%}
 }
 @media(max-width:365px){.tides{font-size:11px}.snippet{padding:9px;font-size:11px}}
+#tasks{max-width:100%;flex-wrap:wrap}
+#tasks a{justify-content:center}
+.context-text{color:var(--muted);font:16px/1.45 var(--serif);overflow-wrap:anywhere}
+.container-name{font:12px var(--mono);margin-left:auto;letter-spacing:0;text-transform:none}
+.text:is(.media_source,.quote_credit){font-size:16px;text-align:right;font-style:italic;color:var(--teal)}
+.text.quote{border-inline-start:3px solid var(--teal);padding-inline-start:16px;font-style:italic}
+.text.literal{white-space:pre-wrap;font:14px/1.6 var(--mono)}
+.text:is(.ordered,.unordered){padding-inline-start:1.25em;text-indent:-1.25em;font-weight:600;color:var(--teal)}
+.native-list{margin:0;padding-inline-start:24px;font:17px/1.5 var(--serif)}
+.native-list li+li{margin-top:6px}
+.native-list .text,.native-list .neighbor{padding:0;text-indent:0;margin:0}
+.native-list li:has(.context-text)::marker{color:var(--muted)}
+@media(max-width:540px){
+ #tasks{display:flex;gap:1px}
+ #tasks a{flex:1 0 auto;padding:6px 5px;font-size:13px}
+ .context-text{font-size:14px}
+}
+@media(max-width:365px){#tasks a{font-size:12px;padding:5px 3px}}

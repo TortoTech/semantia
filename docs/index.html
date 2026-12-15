@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Explore how Semantia classifies ebook headings and captions. Compare synthetic book excerpts, inspect input features and read the Rust classifier’s decisions.">
+<meta name="description" content="Explore how Semantia classifies ebook headings, captions, credits, lists and quotations. Compare synthetic book excerpts, inspect input features and read the Rust classifier’s decisions.">
 <title>Semantia · Heading classification</title>
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./graph.css">
 <script defer src="./vendor/dagre.min.js"></script>
+<script defer src="./passages.js"></script>
 <script defer src="./graph.js"></script>
 <script defer src="./app.js"></script>
 </head>
@@ -42,6 +43,9 @@
  <div id="tasks" role="group">
   <a href="#examples" data-task="headings" data-en="Headings" data-zh="标题"></a>
   <a href="#captions" data-task="captions" data-en="Captions" data-zh="题注"></a>
+  <a href="#attributions" data-task="attributions" data-en="Credits" data-zh="来源与署名"></a>
+  <a href="#lists" data-task="lists" data-en="Lists" data-zh="列表"></a>
+  <a href="#quotes" data-task="quotes" data-en="Quotes" data-zh="引用"></a>
  </div>
  <div id="examples">
  <section class="intro">

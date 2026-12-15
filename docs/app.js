@@ -7,13 +7,14 @@ let report, dataset;
 let task = 'headings';
 const isCaption = () => task === 'captions';
 const sourcePath = () => repo + '/blob/' + (dataset.commit || 'main') +
-  '/src/classifier/' + (isCaption() ? 'caption' : 'heading');
-const taskLink = (key, graph) => key === 'captions' ?
-  (graph ? '#captions/rules' : '#captions') : (graph ? '#rules' : '#examples');
+  '/src/classifier/' + task.slice(0,-1);
+const taskLink = (key, graph) => key === 'headings' ? (graph ? '#rules' : '#examples') :
+  '#' + key + (graph ? '/rules' : '');
 let filter = 'all';
 const theme = matchMedia('(prefers-color-scheme: dark)');
 const repo = 'https://github.com/TortoTech/semantia';
 const roleNames = {
+  ...passageRoles,
   heading:['Heading','标题'], paragraph:['Paragraph','正文'],
   figure_caption:['Figure caption','图题'], table_caption:['Table caption','表题'],
   listing_caption:['Listing caption','代码题注'], generic_caption:['Caption','通用题注'],
@@ -23,6 +24,7 @@ const role = value => roleNames[value] ? tr(...roleNames[value]) : value;
 const yes = value => value ? tr('Yes', '是') : tr('No', '否');
 const aligns = {left:'左对齐', right:'右对齐', center:'居中', justify:'两端对齐'};
 const names = {
+  ...passageNames,
   'caption-001':['Native figure caption','原生图题'],
   'caption-002':['Native table caption','原生表题'],
   'caption-003':['Label below an image','图片下方的中文图题'],
@@ -54,6 +56,7 @@ const context = {
   'example-008': '海浪不断冲刷岩石，在崖壁下方留下了深浅不一的凹槽。'
 };
 const ruleNames = {
+  ...passageRules,
   native_table:['Native table caption','原生表格题注'],
   native_figure:['Figure caption next to an image','原生题注与图片相邻'],
   native_generic:['Native caption without an image','无相邻图片的原生题注'],
@@ -110,6 +113,12 @@ function setTheme() {
 
 // Illustrations are local to the page. Only the neighbor tags enter the classifier.
 function neighborPreview(neighbor) {
+  if (neighbor?.text) {
+    const line=el('div','neighbor context-text',neighbor.text);
+    line.style.textAlign=neighbor.alignment;
+    line.style.marginInlineStart=neighbor.inset_px+'px';
+    return line;
+  }
   if (neighbor?.tag === 'img') {
     const img = el('img','neighbor shore');
     img.src='./cove.svg';
@@ -136,13 +145,30 @@ function preview(c, original) {
   if (original) label.append(el('code', '', '<' + data.tag + '>'));
   const text = el('div', original ? 'text' : 'text ' + c.actual, data.text);
   text.lang = /[\u3400-\u9fff]/.test(data.text) ? 'zh' : 'en';
-  if (original || c.actual === 'not_caption') {
+  if (passageTasks[task]) {
+    if (original || c.actual.startsWith('not_') || c.actual==='undecided') {
+      text.style.textAlign=data.alignment;
+      text.style.marginInlineStart=data.inset_px+'px';
+    }
+    if (data.tag==='pre') text.classList.add('literal');
+
+    if (original) label.append(el('span','container-name',data.container));
+  } else if (original || c.actual === 'not_caption') {
     text.style.fontSize = data.font_size_ratio * 1.125 + 'rem';
     text.style.fontWeight = Math.round(400 + 300 * data.bold_ratio);
     text.style.textAlign = data.alignment;
   }
   block.append(label);
-  if (isCaption()) {
+  if (data.tag==='li' && ['ol','ul'].includes(data.container)) {
+    const list=el(data.container,'native-list');
+    for (const item of [data.previous,data,data.next]) {
+      if (item?.tag!=='li') continue;
+      const li=el('li');
+      li.append(item===data ? text : neighborPreview(item));
+      list.append(li);
+    }
+    block.append(list);
+  } else if (isCaption() || passageTasks[task]) {
     const before=neighborPreview(data.previous), after=neighborPreview(data.next);
     if (before) block.append(before);
     block.append(text);
@@ -164,7 +190,7 @@ function explanation(c) {
   const grid = el('div','facts');
   const left = el('div');
   const dl = el('dl');
-  const features = [
+  const features = passageTasks[task] ? passageFeatures(data) : [
     [tr('HTML tag','原始标签'), '<' + data.tag + '>'],
     [tr('Relative font size','相对字号'), num(data.font_size_ratio) + '×'],
     [tr('Bold text','加粗比例'), Math.round(data.bold_ratio * 100) + '%'],
@@ -225,7 +251,7 @@ function updateVisible() {
     const row = $('#cases').children[i];
     const status = c.expected === c.actual ? 'pass':'fail';
     const terms = [c.id, i+1, String(i+1).padStart(2,'0'), ...(names[c.id] || []),
-      c.input.text, c.input.tag, c.input.previous?.tag, c.input.next?.tag, c.actual, role(c.actual), ...c.rules,
+      c.input.text, c.input.tag, c.input.container, c.input.previous?.text, c.input.next?.text, c.input.previous?.tag, c.input.next?.tag, c.actual, role(c.actual), ...c.rules,
       ...c.trace.flatMap(s => [s.rule,question(s.rule)]),
       ...c.rules.flatMap(r => ruleNames[r] || [])];
     row.hidden = (filter !== 'all' && filter !== status) ||
@@ -279,16 +305,22 @@ function render() {
   $('#query').setAttribute('aria-label',$('#query').placeholder);
   $('#filters').setAttribute('aria-label',tr('Filter cases','筛选案例'));
   setTheme();
-  if (!isCaption()) snapshot();
+  if (task==='headings') snapshot();
   if (!report) return;
   $('#tasks').setAttribute('aria-label',tr('Classification task','分类任务'));
-  $('#compare').hidden=isCaption();
+  $('#compare').hidden=task!=='headings';
   $('#classifier-source').href=sourcePath()+'.rs';
   if (isCaption()) {
     $('.intro h1').textContent=tr('Caption classification','题注识别评测');
     $('.intro p').textContent=tr('Inspect how labels and neighboring images, tables and code affect the decision.',
       '对照相邻的图片、表格和代码块，查看题注的判断依据。');
     $('#rules h1').textContent=tr('Caption decisions','题注决策图');
+  }
+  if (passageTasks[task]) {
+    const info=passageTasks[task];
+    $('.intro h1').textContent=tr(...info.title);
+    $('.intro p').textContent=tr(...info.description);
+    $('#rules h1').textContent=tr(...info.graph);
   }
   $('#version').textContent = 'v' + dataset.version;
   if (dataset.commit) {
@@ -325,7 +357,9 @@ initGraphControls();
 render();
 function route() {
   if (!dataset) return;
-  const key = /^#(?:captions(?:\/|$)|caption-)/.test(location.hash) ? 'captions' : 'headings';
+  const view = location.hash.slice(1).split('/')[0];
+  const key = Object.keys(dataset.tasks).find(k =>
+    k === view || dataset.tasks[k].cases.some(c=>c.id===view)) || 'headings';
   if (task !== key || !report) {
     task = key;
     report = dataset.tasks[key];

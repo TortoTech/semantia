@@ -1,8 +1,9 @@
 # Semantia
 
 Semantia is a standalone Rust library and CLI for semantic classification
-and evaluation of digital books. It evaluates heading recognition
-and caption recognition independently. Both run locally without AI.
+and evaluation of digital books. It evaluates headings, captions, sources
+and credits, list items and quotations independently. All classifiers run locally
+without AI.
 
 ## Run an evaluation
 
@@ -13,6 +14,9 @@ cargo run --locked -- eval path/to/cases
 cargo run --locked -- eval --task captions
 cargo run --locked -- eval --task captions --examples
 cargo run --locked -- eval --task captions path/to/cases
+cargo run --locked -- eval --task attributions --examples
+cargo run --locked -- eval --task lists --examples
+cargo run --locked -- eval --task quotes --examples
 cargo test --locked
 ```
 
@@ -109,15 +113,63 @@ The classifier never reads publisher classes or data attributes.
   size without final sentence punctuation. These thresholds are initial
   heuristics. The classifier does not attach or merge blocks.
 
+## Sources, lists and quotations
+
+The three classifiers share `Passage` input and return independent predictions.
+Each supports `classify`, `explain` and `trace`. Each public dataset has eight
+synthetic examples. For private evaluation, put one JSON case per file in
+`test-data/attributions/`, `test-data/lists/` or `test-data/quotes/`.
+
+| Task | Classifier | Possible results |
+| --- | --- | --- |
+| [Sources and credits](https://tortotech.github.io/semantia/#attributions) | `AttributionClassifier` | `media_source`, `quote_credit`, `not_attribution` |
+| [List items](https://tortotech.github.io/semantia/#lists) | `ListClassifier` | `ordered`, `unordered`, `not_list` |
+| [Quotations](https://tortotech.github.io/semantia/#quotes) | `QuoteClassifier` | `quote`, `not_quote`, `undecided` |
+
+```json
+{
+  "id": "local-quote-01",
+  "input": {
+    "tag": "p",
+    "text": "Read the water before you launch.",
+    "inset_px": 32,
+    "next": { "tag": "p", "text": "— A. North", "alignment": "right" }
+  },
+  "expected": "quote"
+}
+```
+
+Use the nearest neighbors in the same reading scope. Omit unrelated or missing
+neighbors. Each neighbor has a tag and optional text, alignment and inset.
+The default container is `body`, the default alignment is `left` and the default
+inset is zero. Supply whole-block start margin and padding in CSS pixels.
+Ignore first-line indentation. Set `toc_match` for verified TOC entries and
+`code_content` for an entire block marked as code. Both default to false.
+
+* A source label needs an adjacent image, table or caption, or a shared figure
+  or table container. A signature needs a quotation context. A short signature
+  is limited to 120 characters and 18 whitespace-separated words.
+* Native `li` elements use the enclosing `ol` or `ul`. Plain paragraphs need an
+  adjacent matching bullet or consecutive ordinal. Set the container to
+  `notes`, `references`, `nav`, `pre`, `figure`, `table` or `blockquote` to
+  exclude those contexts from paragraph list inference. The result applies
+  to one item and does not reconstruct nesting or merge blocks.
+* An authored blockquote or paragraph inside it can establish a quotation.
+  Exclude source and signature lines. In ordinary prose, require a block
+  inset of at least 4 px and an immediately following right-aligned credit
+  whose inset is no larger, allowing 0.5 px rounding. Preformatted and
+  whole-block code candidates remain undecided. No model runs in this step.
+
 Keep real book excerpts and source notes under `test-data/`. Git and
 Cargo packaging exclude this directory. Use synthetic inputs for public tests.
 
 ## [Explore the evaluation on GitHub Pages](https://tortotech.github.io/semantia/)
 
 Switch between [headings](https://tortotech.github.io/semantia/#examples)
-and [captions](https://tortotech.github.io/semantia/#captions).
+and [captions](https://tortotech.github.io/semantia/#captions), or open any of
+the three passage tasks above.
 The public JSON groups the cases and graph for each task under
-`tasks.headings` and `tasks.captions`. The displayed map, tide data and
+`tasks.<task>`. The displayed map, tide data and
 code are illustrations. Only the features in each case enter classification.
 
 Compare the original styling with the predicted role, filter cases by
@@ -149,8 +201,9 @@ shows the font size check.
 [Listing example](https://tortotech.github.io/semantia/#captions/rules/caption-006/numbered)
 shows the numbered caption branch.
 
-The graphs in `src/classifier/{heading,caption}/graph.rs` drive classification
-and report generation. `HeadingClassifier.trace(&block)` returns the decision
+The graphs in `src/classifier/{heading,caption}/graph.rs` and
+`src/classifier/{attribution,list,quote}.rs` drive classification and report
+generation. `HeadingClassifier.trace(&block)` returns the decision
 and the steps actually evaluated. Normal classification and `explain` skip
 trace collection. A false condition can be part of a correct prediction.
 An early return leaves subsequent steps unvisited.

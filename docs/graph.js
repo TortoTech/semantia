@@ -2,6 +2,7 @@
 
 // Labels are translations. Nodes, transitions, evidence and outcomes come from Rust.
 const questions = {
+  ...passageQuestions,
   native_table:['Native table caption?','原生表题？'],
   native_figure:['Figcaption by image?','原生图题紧邻图片？'],
   native_generic:['Other figcaption?','其他原生题注？'],
@@ -66,7 +67,7 @@ function evidence(step) {
     case 'next_prose': return tr('Following prose ', '后接正文 ') + yes(v.next_is_prose);
     case 'uppercase': return tr('Following prose ', '后接正文 ') + yes(v.next_is_prose) +
       tr(' · Uppercase ', ' · 全大写 ') + (v.uppercase === null ? tr('skipped','未执行') : yes(v.uppercase));
-    default: return JSON.stringify(v);
+    default: return passageTasks[task] ? passageEvidence(v) : JSON.stringify(v);
   }
 }
 
@@ -99,7 +100,7 @@ function pathList(c) {
 
 function navigate(scroll) {
   if (!report) return;
-  const [view, caseId, nodeId] = location.hash.slice(1).replace(/^captions\//,'').split('/');
+  const [view, caseId, nodeId] = location.hash.slice(1).replace(new RegExp('^'+task+'/'),'').split('/');
   const graphMode = view === 'rules';
   const wasGraph = !$('#rules').hidden;
   $('#examples').hidden = graphMode;
@@ -162,6 +163,7 @@ function coverage(stats) {
 }
 
 function condition(id) {
+  if (passageTasks[task]) return tr(...passageConditions[id]);
   const v = report.graph.limits;
   if (isCaption()) {
     const captions = {
@@ -230,7 +232,7 @@ function inspector(node, c, groups) {
   const title = el('div','rule-title');
   const source = el('a','source');
   source.append(icon('code'));
-  source.href = sourcePath() + '/graph.rs#L' + node.line;
+  source.href = sourcePath() + (passageTasks[task] ? '.rs#L' : '/graph.rs#L') + node.line;
   source.target = '_blank';
   source.rel = 'noopener';
   source.title = tr('View Rust implementation','查看 Rust 实现');
